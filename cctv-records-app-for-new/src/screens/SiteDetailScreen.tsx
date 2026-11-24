@@ -55,6 +55,8 @@ import {
   getZodFieldErrors,
 } from "../utils/fieldEntryValidation";
 import { downloadSiteRfpReport } from "../utils/rfpReport";
+import { downloadSiteWordReport } from "../utils/wordReport";
+import { downloadSitePdfReport } from "../utils/pdfReport";
 import { colors, scopeColor, spacing } from "../theme";
 import { styles } from "../utils/Styles";
 
@@ -303,6 +305,8 @@ const SiteDetailScreen: React.FC = () => {
   const [actionBusy, setActionBusy] = useState(false);
   const [locationBusy, setLocationBusy] = useState(false);
   const [rfpBusy, setRfpBusy] = useState(false);
+  const [wordBusy, setWordBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [rfpOpen, setRfpOpen] = useState(false);
   const [unitValues, setUnitValues] = useState<SiteUnitsPayload>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -455,6 +459,36 @@ const SiteDetailScreen: React.FC = () => {
             ctPhasePhotos: existing.ctPhasePhotos ?? blank.ctPhasePhotos,
           };
         });
+        const existingAssigned = Array.isArray(
+          res.data.assignedTenantsOnSIteDetails,
+        )
+          ? res.data.assignedTenantsOnSIteDetails
+          : [];
+        const fallbackAssigned =
+          existingAssigned.length > 0
+            ? existingAssigned
+            : existingTenants.some((t: any) => t?.tenantName)
+              ? existingTenants
+              : [];
+        const targetAssignedCount = Math.min(
+          4,
+          Math.max(res.data.numberOfTenants ?? 0, fallbackAssigned.length, 0),
+        );
+        (seeded as any).assignedTenantsOnSIteDetails = Array.from(
+          { length: targetAssignedCount },
+          (_, i) => {
+            const t = (fallbackAssigned[i] || existingTenants[i] || {}) as any;
+            return {
+              tenantName: t.tenantName ?? "",
+              redLinePowerFactor: t.redLinePowerFactor ?? "",
+              yellowLinePowerFactor: t.yellowLinePowerFactor ?? "",
+              blueLinePowerFactor: t.blueLinePowerFactor ?? "",
+              smartMeterDetails: t.smartMeterDetails,
+              multiMeterDetails: t.multiMeterDetails,
+              itocDetails: t.itocDetails,
+            };
+          },
+        );
         setUnitValues(seeded);
       } else {
         setError(res.message ?? "Failed to load site");
@@ -681,6 +715,36 @@ const SiteDetailScreen: React.FC = () => {
     }
   };
 
+  const handleDownloadWord = async () => {
+    if (!site) return;
+    setWordBusy(true);
+    try {
+      const res = await downloadSiteWordReport(site._id, site.siteName);
+      if (!res.success && res.message) {
+        Alert.alert("Word Download Failed", res.message);
+      }
+    } catch (e: any) {
+      Alert.alert("Error", e?.message || "Failed to download Word report");
+    } finally {
+      setWordBusy(false);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!site) return;
+    setPdfBusy(true);
+    try {
+      const res = await downloadSitePdfReport(site._id, site.siteName);
+      if (!res.success && res.message) {
+        Alert.alert("PDF Download Failed", res.message);
+      }
+    } catch (e: any) {
+      Alert.alert("Error", e?.message || "Failed to download PDF report");
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   const handleSaveDraft = async (silent = false): Promise<boolean> => {
     if (!site) return false;
     setActionBusy(true);
@@ -752,9 +816,10 @@ const SiteDetailScreen: React.FC = () => {
   const canAssign = (isManager || isAdmin) && !site.status?.reviewed?.done;
   // Editing site identity/counts is admin-only; managers still assign + review.
   const canEdit = isAdmin;
-  // RFP report generation matches the backend guard on /reports/*:
+  // RFP and Word/PDF report generation matches the backend guard on /reports/*:
   // admins and managers only.
   const canGenerateRfp = isAdmin || isManager;
+  const canDownloadReports = isAdmin || isManager;
   const showEntry =
     isTech && site.status?.processing?.done && !site.status?.completed?.done;
   const showSubmitted =
@@ -816,10 +881,38 @@ const SiteDetailScreen: React.FC = () => {
 
         <CountsCard site={site} />
 
-        {/* Role-specific actions */}
-        {(canAssign || canEdit || canGenerateRfp) && (
+        {/* Actions */}
+        {(canDownloadReports ||
+          canGenerateRfp ||
+          canAssign ||
+          canEdit ||
+          isAdmin) && (
           <Card>
             <AppText style={styles.cardTitle}>Actions</AppText>
+            {canDownloadReports && (
+              <>
+                <Button
+                  title={
+                    wordBusy
+                      ? "Generating Word document…"
+                      : "Download Word Details"
+                  }
+                  variant="secondary"
+                  loading={wordBusy}
+                  onPress={handleDownloadWord}
+                />
+                <Button
+                  title={
+                    pdfBusy
+                      ? "Generating PDF document…"
+                      : "Download PDF Details"
+                  }
+                  variant="secondary"
+                  loading={pdfBusy}
+                  onPress={handleDownloadPdf}
+                />
+              </>
+            )}
             {canGenerateRfp && (
               <Button
                 title="Generate RFP report"

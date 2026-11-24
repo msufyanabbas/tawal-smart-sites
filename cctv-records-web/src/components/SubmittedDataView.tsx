@@ -64,24 +64,25 @@ export const SubmittedDataView: React.FC<{ site: Site }> = ({ site }) => {
       ? site.assignedTenantsOnSIteDetails
       : ((site.simSwapTenants ?? []) as any);
   const hasAssignedTenants = assignedTenants.length > 0;
-  const hasTenants = (site.simSwapTenants?.length ?? 0) > 0 || hasAssignedTenants;
+  const hasTenants =
+    (site.simSwapTenants?.length ?? 0) > 0 || hasAssignedTenants;
   const hasSmartMeterGroup = groups.some((g) => g.key === "smartMeterUnits");
 
   const hasMeterLineData = (d?: MeterLineDetails) =>
     !!d &&
     Boolean(
       d.redLineVoltage ||
-        d.yellowLineVoltage ||
-        d.blueLineVoltage ||
-        d.redLineCurrent ||
-        d.yellowLineCurrent ||
-        d.blueLineCurrent ||
-        d.redLineVoltageImage ||
-        d.yellowLineVoltageImage ||
-        d.blueLineVoltageImage ||
-        d.redLineCurrentImage ||
-        d.yellowLineCurrentImage ||
-        d.blueLineCurrentImage,
+      d.yellowLineVoltage ||
+      d.blueLineVoltage ||
+      d.redLineCurrent ||
+      d.yellowLineCurrent ||
+      d.blueLineCurrent ||
+      d.redLineVoltageImage ||
+      d.yellowLineVoltageImage ||
+      d.blueLineVoltageImage ||
+      d.redLineCurrentImage ||
+      d.yellowLineCurrentImage ||
+      d.blueLineCurrentImage,
     );
 
   const renderTenantDetailsSection = () => {
@@ -219,9 +220,15 @@ export const SubmittedDataView: React.FC<{ site: Site }> = ({ site }) => {
                       </th>
                       <th
                         colSpan={3}
-                        className="bg-emerald-800 text-white font-bold py-2 px-3 text-center"
+                        className="bg-emerald-800 text-white font-bold py-2 px-3 text-center border-r border-slate-700"
                       >
                         Current
+                      </th>
+                      <th
+                        colSpan={1}
+                        className="bg-teal-900 text-white font-bold py-2 px-3 text-center"
+                      >
+                        Power Factor
                       </th>
                     </tr>
                     <tr>
@@ -242,6 +249,9 @@ export const SubmittedDataView: React.FC<{ site: Site }> = ({ site }) => {
                       </th>
                       <th className="bg-emerald-100 text-slate-800 font-semibold py-1.5 px-3 border border-slate-300 text-center">
                         ITOC
+                      </th>
+                      <th className="bg-teal-100 text-slate-800 font-semibold py-1.5 px-3 border border-slate-300 text-center">
+                        iTOC
                       </th>
                     </tr>
                   </thead>
@@ -277,6 +287,17 @@ export const SubmittedDataView: React.FC<{ site: Site }> = ({ site }) => {
                           r: itoc.redLineCurrent,
                           y: itoc.yellowLineCurrent,
                           b: itoc.blueLineCurrent,
+                        },
+                        {
+                          r:
+                            tenant.redLinePowerFactor ??
+                            itoc.redLinePowerFactor,
+                          y:
+                            tenant.yellowLinePowerFactor ??
+                            itoc.yellowLinePowerFactor,
+                          b:
+                            tenant.blueLinePowerFactor ??
+                            itoc.blueLinePowerFactor,
                         },
                       ].map((cell, cIdx) => (
                         <td
@@ -593,69 +614,69 @@ export const SubmittedDataView: React.FC<{ site: Site }> = ({ site }) => {
             {site.simSwapTenants &&
               site.simSwapTenants.length > 0 &&
               !hasSmartMeterGroup && (
-              <div className="space-y-3 mt-4 pt-4 border-t border-slate-100">
-                <p className="text-sm font-semibold text-slate-700">
-                  Tenant Details
-                </p>
-                <div className="grid gap-4 md:grid-cols-2">
-                  {site.simSwapTenants.map((t, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-lg border border-slate-200 p-3 bg-slate-50/50"
-                    >
-                      <p className="text-xs font-semibold text-slate-500 mb-2">
-                        Tenant #{idx + 1}
-                      </p>
-                      <div className="space-y-3">
-                        <div>
-                          <p className="text-xs uppercase tracking-wide text-slate-500">
-                            Tenant Name
-                          </p>
-                          <p className="mt-0.5 font-medium text-slate-800">
-                            {t.tenantName || (
-                              <span className="italic text-slate-400">
-                                Not specified
-                              </span>
-                            )}
-                          </p>
-                        </div>
-                        <div className="space-y-1">
-                          <p className="text-xs uppercase tracking-wide text-slate-500 mb-1">
-                            Tenant CT Capacity
-                          </p>
-                          {(() => {
-                            const capacities = t.tenantCtCapacities ?? [];
-                            const phasePhotos = t.ctPhasePhotos ?? [];
-                            return [1, 2, 3].map((phaseNum) => (
-                              <div key={phaseNum} className="mb-3">
-                                <p className="text-sm text-slate-700">
-                                  Phase #{phaseNum}:{" "}
-                                  <span className="font-semibold text-slate-800">
-                                    {capacities[phaseNum - 1] || (
-                                      <span className="italic text-slate-400">
-                                        Not specified
-                                      </span>
-                                    )}
-                                  </span>
-                                </p>
-                                {!!phasePhotos[phaseNum - 1] && (
-                                  <div className="mt-1">
-                                    <ZoomableImage
-                                      src={phasePhotos[phaseNum - 1]}
-                                      alt={`Phase #${phaseNum} photo`}
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            ));
-                          })()}
+                <div className="space-y-3 mt-4 pt-4 border-t border-slate-100">
+                  <p className="text-sm font-semibold text-slate-700">
+                    Tenant Details
+                  </p>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {site.simSwapTenants.map((t, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-lg border border-slate-200 p-3 bg-slate-50/50"
+                      >
+                        <p className="text-xs font-semibold text-slate-500 mb-2">
+                          Tenant #{idx + 1}
+                        </p>
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-xs uppercase tracking-wide text-slate-500">
+                              Tenant Name
+                            </p>
+                            <p className="mt-0.5 font-medium text-slate-800">
+                              {t.tenantName || (
+                                <span className="italic text-slate-400">
+                                  Not specified
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                          <div className="space-y-1">
+                            <p className="text-xs uppercase tracking-wide text-slate-500 mb-1">
+                              Tenant CT Capacity
+                            </p>
+                            {(() => {
+                              const capacities = t.tenantCtCapacities ?? [];
+                              const phasePhotos = t.ctPhasePhotos ?? [];
+                              return [1, 2, 3].map((phaseNum) => (
+                                <div key={phaseNum} className="mb-3">
+                                  <p className="text-sm text-slate-700">
+                                    Phase #{phaseNum}:{" "}
+                                    <span className="font-semibold text-slate-800">
+                                      {capacities[phaseNum - 1] || (
+                                        <span className="italic text-slate-400">
+                                          Not specified
+                                        </span>
+                                      )}
+                                    </span>
+                                  </p>
+                                  {!!phasePhotos[phaseNum - 1] && (
+                                    <div className="mt-1">
+                                      <ZoomableImage
+                                        src={phasePhotos[phaseNum - 1]}
+                                        alt={`Phase #${phaseNum} photo`}
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+                              ));
+                            })()}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
             {hasSimSwapPairs && (
               <div className="space-y-4 mt-4">
@@ -762,81 +783,81 @@ export const SubmittedDataView: React.FC<{ site: Site }> = ({ site }) => {
         return (
           <div key={g.key} className="space-y-5">
             <div className="card">
-            <div className="card-body space-y-3">
-              <h3 className="card-title">
-                {g.label} ({g.units.length})
-              </h3>
-              <div className="space-y-4">
-                {g.units.map((u, idx) => {
-                  const hasAny =
-                    !!u.serialNumber ||
-                    !!u.serialImage ||
-                    !!u.tagNumber ||
-                    !!u.tagImage;
-                  return (
-                    <div
-                      key={idx}
-                      className="rounded-lg border border-slate-200 p-4"
-                    >
-                      <p className="mb-3 text-sm font-semibold text-slate-700">
-                        {singular} #{idx + 1}
-                      </p>
-                      {!hasAny ? (
-                        <p className="text-sm italic text-slate-500">
-                          No data submitted.
+              <div className="card-body space-y-3">
+                <h3 className="card-title">
+                  {g.label} ({g.units.length})
+                </h3>
+                <div className="space-y-4">
+                  {g.units.map((u, idx) => {
+                    const hasAny =
+                      !!u.serialNumber ||
+                      !!u.serialImage ||
+                      !!u.tagNumber ||
+                      !!u.tagImage;
+                    return (
+                      <div
+                        key={idx}
+                        className="rounded-lg border border-slate-200 p-4"
+                      >
+                        <p className="mb-3 text-sm font-semibold text-slate-700">
+                          {singular} #{idx + 1}
                         </p>
-                      ) : (
-                        <div className="grid gap-4 md:grid-cols-2">
-                          {u.serialNumber && (
-                            <div>
-                              <p className="text-xs uppercase tracking-wide text-slate-500">
-                                Serial number
-                              </p>
-                              <p className="mt-0.5 font-medium text-slate-800 break-all">
-                                {u.serialNumber}
-                              </p>
-                            </div>
-                          )}
-                          {u.tagNumber && (
-                            <div>
-                              <p className="text-xs uppercase tracking-wide text-slate-500">
-                                Tag number
-                              </p>
-                              <p className="mt-0.5 font-medium text-slate-800 break-all">
-                                {u.tagNumber}
-                              </p>
-                            </div>
-                          )}
-                          {u.serialImage && (
-                            <div>
-                              <p className="text-xs uppercase tracking-wide text-slate-500 mb-1">
-                                Serial image
-                              </p>
-                              <ZoomableImage
-                                src={u.serialImage}
-                                alt={`${singular} #${idx + 1} serial`}
-                              />
-                            </div>
-                          )}
-                          {u.tagImage && (
-                            <div>
-                              <p className="text-xs uppercase tracking-wide text-slate-500 mb-1">
-                                Tag image
-                              </p>
-                              <ZoomableImage
-                                src={u.tagImage}
-                                alt={`${singular} #${idx + 1} tag`}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                        {!hasAny ? (
+                          <p className="text-sm italic text-slate-500">
+                            No data submitted.
+                          </p>
+                        ) : (
+                          <div className="grid gap-4 md:grid-cols-2">
+                            {u.serialNumber && (
+                              <div>
+                                <p className="text-xs uppercase tracking-wide text-slate-500">
+                                  Serial number
+                                </p>
+                                <p className="mt-0.5 font-medium text-slate-800 break-all">
+                                  {u.serialNumber}
+                                </p>
+                              </div>
+                            )}
+                            {u.tagNumber && (
+                              <div>
+                                <p className="text-xs uppercase tracking-wide text-slate-500">
+                                  Tag number
+                                </p>
+                                <p className="mt-0.5 font-medium text-slate-800 break-all">
+                                  {u.tagNumber}
+                                </p>
+                              </div>
+                            )}
+                            {u.serialImage && (
+                              <div>
+                                <p className="text-xs uppercase tracking-wide text-slate-500 mb-1">
+                                  Serial image
+                                </p>
+                                <ZoomableImage
+                                  src={u.serialImage}
+                                  alt={`${singular} #${idx + 1} serial`}
+                                />
+                              </div>
+                            )}
+                            {u.tagImage && (
+                              <div>
+                                <p className="text-xs uppercase tracking-wide text-slate-500 mb-1">
+                                  Tag image
+                                </p>
+                                <ZoomableImage
+                                  src={u.tagImage}
+                                  alt={`${singular} #${idx + 1} tag`}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
 
             {g.key === "smartMeterUnits" && renderTenantDetailsSection()}
           </div>

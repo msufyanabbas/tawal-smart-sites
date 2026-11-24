@@ -301,23 +301,31 @@ const cloneSiteUnits = (site: Site): SiteUnitsPayload => {
           ? [...t.tenantCtCapacities]
           : ["", "", ""],
         meterPhoto: t.meterPhoto ?? "",
-        ctPhasePhotos: t.ctPhasePhotos
-          ? [...t.ctPhasePhotos]
-          : ["", "", ""],
+        ctPhasePhotos: t.ctPhasePhotos ? [...t.ctPhasePhotos] : ["", "", ""],
       })) ?? [],
-    assignedTenantsOnSIteDetails: (
-      (site.assignedTenantsOnSIteDetails &&
-      site.assignedTenantsOnSIteDetails.length > 0)
-        ? site.assignedTenantsOnSIteDetails
-        : (site.simSwapTenants ?? [])
-    )
-      .slice(0, 4)
-      .map((t: any) => ({
-        tenantName: t.tenantName ?? "",
-        smartMeterDetails: emptyMeterLineDetails(t.smartMeterDetails),
-        multiMeterDetails: emptyMeterLineDetails(t.multiMeterDetails),
-        itocDetails: emptyMeterLineDetails(t.itocDetails),
-      })),
+    assignedTenantsOnSIteDetails: (() => {
+      const existing =
+        site.assignedTenantsOnSIteDetails &&
+        site.assignedTenantsOnSIteDetails.length > 0
+          ? site.assignedTenantsOnSIteDetails
+          : (site.simSwapTenants ?? []);
+      const targetCount = Math.min(
+        4,
+        Math.max(site.numberOfTenants ?? 0, existing.length, 0),
+      );
+      return Array.from({ length: targetCount }, (_, i) => {
+        const t = (existing[i] ?? {}) as any;
+        return {
+          tenantName: t.tenantName ?? "",
+          redLinePowerFactor: t.redLinePowerFactor ?? "",
+          yellowLinePowerFactor: t.yellowLinePowerFactor ?? "",
+          blueLinePowerFactor: t.blueLinePowerFactor ?? "",
+          smartMeterDetails: emptyMeterLineDetails(t.smartMeterDetails),
+          multiMeterDetails: emptyMeterLineDetails(t.multiMeterDetails),
+          itocDetails: emptyMeterLineDetails(t.itocDetails),
+        };
+      });
+    })(),
     simSwapCtMainPhoto: site.simSwapCtMainPhoto ?? "",
     simSwapMeterPhoto: site.simSwapMeterPhoto ?? "",
 
@@ -350,7 +358,9 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
   onSuccess,
 }) => {
   const updateMutation = useUpdateSiteDataMutation();
-  const [data, setData] = useState<SiteUnitsPayload>(() => cloneSiteUnits(site));
+  const [data, setData] = useState<SiteUnitsPayload>(() =>
+    cloneSiteUnits(site),
+  );
   const [showAllGroups, setShowAllGroups] = useState(false);
   const [locationBusy, setLocationBusy] = useState(false);
 
@@ -365,7 +375,7 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
   const defaultGroups = getScopeDefaultGroups(site);
 
   const visibleGroups = ALL_UNIT_GROUPS.filter(
-    (g) => showAllGroups || defaultGroups.has(g.key)
+    (g) => showAllGroups || defaultGroups.has(g.key),
   );
 
   const getSerialOptions = (key: UnitGroupKey) => {
@@ -394,7 +404,7 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
   const handleUpdateUnit = (
     groupKey: UnitGroupKey,
     index: number,
-    patch: Partial<ImagedSerialTag>
+    patch: Partial<ImagedSerialTag>,
   ) => {
     setData((prev) => {
       const arr = [...((prev[groupKey] as ImagedSerialTag[]) ?? [])];
@@ -420,10 +430,7 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
   };
 
   // ── Handlers for SIM Swap Pairs ───────────────────────────────────────────
-  const handleUpdateSimPair = (
-    index: number,
-    patch: Partial<SimSwapPair>
-  ) => {
+  const handleUpdateSimPair = (index: number, patch: Partial<SimSwapPair>) => {
     setData((prev) => {
       const pairs = [...(prev.simSwapPairs ?? [])];
       pairs[index] = { ...pairs[index], ...patch };
@@ -455,10 +462,7 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
   };
 
   // ── Handlers for SIM Swap Tenants ─────────────────────────────────────────
-  const handleUpdateTenant = (
-    index: number,
-    patch: Partial<SimSwapTenant>
-  ) => {
+  const handleUpdateTenant = (index: number, patch: Partial<SimSwapTenant>) => {
     setData((prev) => {
       if (patch.tenantName) {
         const isDuplicate = (prev.simSwapTenants ?? []).some(
@@ -603,7 +607,7 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
         setLocationBusy(false);
         toast.error(err.message || "Failed to capture location");
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000 },
     );
   };
 
@@ -757,7 +761,8 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
               </h2>
             </div>
             <p className="mt-0.5 text-xs text-amber-700">
-              Modify values, clear or replace photos, or remove any unit that is not required.
+              Modify values, clear or replace photos, or remove any unit that is
+              not required.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -800,157 +805,158 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
       {visibleGroups.map((group) => {
         const units = (data[group.key] as ImagedSerialTag[]) ?? [];
         const serialOptions = getSerialOptions(group.key);
-        const tenantList = (data.assignedTenantsOnSIteDetails ?? []).slice(0, 4);
+        const tenantList = (data.assignedTenantsOnSIteDetails ?? []).slice(
+          0,
+          4,
+        );
 
         return (
           <div key={group.key} className="space-y-5">
             <div className="card shadow-sm">
-            <div className="card-body space-y-4">
-              <div className="flex items-center justify-between border-b pb-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="card-title text-slate-800">
-                    {group.label}
-                  </h3>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-                    {units.length}
-                  </span>
+              <div className="card-body space-y-4">
+                <div className="flex items-center justify-between border-b pb-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="card-title text-slate-800">{group.label}</h3>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                      {units.length}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => handleAddUnit(group.key)}
+                    className="!py-1 !px-2.5 !text-xs"
+                  >
+                    + Add {group.singular}
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => handleAddUnit(group.key)}
-                  className="!py-1 !px-2.5 !text-xs"
-                >
-                  + Add {group.singular}
-                </Button>
-              </div>
 
-              {units.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-sm text-slate-400">
-                  No {group.label.toLowerCase()} added.
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {units.map((unit, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-lg border border-slate-200 bg-slate-50/60 p-4"
-                    >
-                      <div className="mb-3 flex items-center justify-between border-b pb-2">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                          {group.singular} #{idx + 1}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveUnit(group.key, idx)}
-                          className="flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700"
-                        >
-                          <svg
-                            className="h-3.5 w-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
+                {units.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-sm text-slate-400">
+                    No {group.label.toLowerCase()} added.
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {units.map((unit, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-lg border border-slate-200 bg-slate-50/60 p-4"
+                      >
+                        <div className="mb-3 flex items-center justify-between border-b pb-2">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            {group.singular} #{idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveUnit(group.key, idx)}
+                            className="flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700"
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth="2"
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                          </svg>
-                          Remove this unit
-                        </button>
-                      </div>
-
-                      <div className="grid gap-4 md:grid-cols-2">
-                        {/* Serial Number & Image */}
-                        <div>
-                          <label className="label mb-1 block">
-                            Serial number
-                          </label>
-                          {serialOptions ? (
-                            <CreatableSelect
-                              isClearable
-                              isSearchable
-                              placeholder="Select or enter serial..."
-                              options={serialOptions}
-                              value={
-                                unit.serialNumber
-                                  ? {
-                                      value: unit.serialNumber,
-                                      label: unit.serialNumber,
-                                    }
-                                  : null
-                              }
-                              onChange={(sel) =>
-                                handleUpdateUnit(group.key, idx, {
-                                  serialNumber: sel?.value ?? "",
-                                })
-                              }
-                              styles={{
-                                control: (base) => ({
-                                  ...base,
-                                  borderRadius: "0.5rem",
-                                  borderColor: "#e2e8f0",
-                                  boxShadow: "none",
-                                  "&:hover": { borderColor: "#cbd5e1" },
-                                }),
-                              }}
-                            />
-                          ) : (
-                            <TextField
-                              value={unit.serialNumber ?? ""}
-                              onChange={(e) =>
-                                handleUpdateUnit(group.key, idx, {
-                                  serialNumber: e.target.value,
-                                })
-                              }
-                              placeholder="Serial number"
-                            />
-                          )}
+                            <svg
+                              className="h-3.5 w-3.5"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2"
+                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                              />
+                            </svg>
+                            Remove this unit
+                          </button>
                         </div>
 
-                        <ImageUploadField
-                          label="Serial image"
-                          value={unit.serialImage}
-                          onChange={(v) =>
-                            handleUpdateUnit(group.key, idx, {
-                              serialImage: v || "",
-                            })
-                          }
-                        />
+                        <div className="grid gap-4 md:grid-cols-2">
+                          {/* Serial Number & Image */}
+                          <div>
+                            <label className="label mb-1 block">
+                              Serial number
+                            </label>
+                            {serialOptions ? (
+                              <CreatableSelect
+                                isClearable
+                                isSearchable
+                                placeholder="Select or enter serial..."
+                                options={serialOptions}
+                                value={
+                                  unit.serialNumber
+                                    ? {
+                                        value: unit.serialNumber,
+                                        label: unit.serialNumber,
+                                      }
+                                    : null
+                                }
+                                onChange={(sel) =>
+                                  handleUpdateUnit(group.key, idx, {
+                                    serialNumber: sel?.value ?? "",
+                                  })
+                                }
+                                styles={{
+                                  control: (base) => ({
+                                    ...base,
+                                    borderRadius: "0.5rem",
+                                    borderColor: "#e2e8f0",
+                                    boxShadow: "none",
+                                    "&:hover": { borderColor: "#cbd5e1" },
+                                  }),
+                                }}
+                              />
+                            ) : (
+                              <TextField
+                                value={unit.serialNumber ?? ""}
+                                onChange={(e) =>
+                                  handleUpdateUnit(group.key, idx, {
+                                    serialNumber: e.target.value,
+                                  })
+                                }
+                                placeholder="Serial number"
+                              />
+                            )}
+                          </div>
 
-                        {/* Tag Number & Image if required */}
-                        {group.needs.tag && (
-                          <>
-                            <TextField
-                              label="Tag number"
-                              value={unit.tagNumber ?? ""}
-                              onChange={(e) =>
-                                handleUpdateUnit(group.key, idx, {
-                                  tagNumber: e.target.value,
-                                })
-                              }
-                              placeholder="Tag number"
-                            />
-                            <ImageUploadField
-                              label="Tag image"
-                              value={unit.tagImage}
-                              onChange={(v) =>
-                                handleUpdateUnit(group.key, idx, {
-                                  tagImage: v || "",
-                                })
-                              }
-                            />
-                          </>
-                        )}
+                          <ImageUploadField
+                            label="Serial image"
+                            value={unit.serialImage}
+                            onChange={(v) =>
+                              handleUpdateUnit(group.key, idx, {
+                                serialImage: v || "",
+                              })
+                            }
+                          />
+
+                          {/* Tag Number & Image if required */}
+                          {group.needs.tag && (
+                            <>
+                              <TextField
+                                label="Tag number"
+                                value={unit.tagNumber ?? ""}
+                                onChange={(e) =>
+                                  handleUpdateUnit(group.key, idx, {
+                                    tagNumber: e.target.value,
+                                  })
+                                }
+                                placeholder="Tag number"
+                              />
+                              <ImageUploadField
+                                label="Tag image"
+                                value={unit.tagImage}
+                                onChange={(v) =>
+                                  handleUpdateUnit(group.key, idx, {
+                                    tagImage: v || "",
+                                  })
+                                }
+                              />
+                            </>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
 
             {group.key === "smartMeterUnits" && (
               <div className="space-y-5">
@@ -1087,9 +1093,15 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
                               </th>
                               <th
                                 colSpan={3}
-                                className="bg-emerald-800 text-white font-bold py-2 px-3 text-center"
+                                className="bg-emerald-800 text-white font-bold py-2 px-3 text-center border-r border-slate-700"
                               >
                                 Current
+                              </th>
+                              <th
+                                colSpan={1}
+                                className="bg-teal-900 text-white font-bold py-2 px-3 text-center"
+                              >
+                                Power Factor
                               </th>
                             </tr>
                             <tr>
@@ -1110,6 +1122,9 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
                               </th>
                               <th className="bg-emerald-100 text-slate-800 font-semibold py-1.5 px-3 border border-slate-300 text-center">
                                 ITOC
+                              </th>
+                              <th className="bg-teal-100 text-slate-800 font-semibold py-1.5 px-3 border border-slate-300 text-center">
+                                iTOC
                               </th>
                             </tr>
                           </thead>
@@ -1145,6 +1160,17 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
                                   r: itoc.redLineCurrent,
                                   y: itoc.yellowLineCurrent,
                                   b: itoc.blueLineCurrent,
+                                },
+                                {
+                                  r:
+                                    tenant.redLinePowerFactor ??
+                                    itoc.redLinePowerFactor,
+                                  y:
+                                    tenant.yellowLinePowerFactor ??
+                                    itoc.yellowLinePowerFactor,
+                                  b:
+                                    tenant.blueLinePowerFactor ??
+                                    itoc.blueLinePowerFactor,
                                 },
                               ].map((cell, cIdx) => (
                                 <td
@@ -1272,6 +1298,53 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
                           </div>
                         );
                       })}
+
+                      {/* Power Factor Card */}
+                      <div className="card shadow-sm">
+                        <div className="card-body space-y-4">
+                          <div className="border-b pb-2">
+                            <h4 className="card-title text-sm text-slate-800">
+                              Power Factor (iTOC) ({tenantLabel})
+                            </h4>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Enter Power Factor values for Red, Yellow, and
+                              Blue lines for {tenantLabel}.
+                            </p>
+                          </div>
+                          <div className="grid gap-4 sm:grid-cols-3">
+                            <TextField
+                              label="Red Line Power Factor (R-)"
+                              placeholder="e.g. 0.99"
+                              value={tenant.redLinePowerFactor ?? ""}
+                              onChange={(e) =>
+                                handleUpdateAssignedTenant(idx, {
+                                  redLinePowerFactor: e.target.value,
+                                })
+                              }
+                            />
+                            <TextField
+                              label="Yellow Line Power Factor (Y-)"
+                              placeholder="e.g. 0.99"
+                              value={tenant.yellowLinePowerFactor ?? ""}
+                              onChange={(e) =>
+                                handleUpdateAssignedTenant(idx, {
+                                  yellowLinePowerFactor: e.target.value,
+                                })
+                              }
+                            />
+                            <TextField
+                              label="Blue Line Power Factor (B-)"
+                              placeholder="e.g. 1"
+                              value={tenant.blueLinePowerFactor ?? ""}
+                              onChange={(e) =>
+                                handleUpdateAssignedTenant(idx, {
+                                  blueLinePowerFactor: e.target.value,
+                                })
+                              }
+                            />
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   );
                 })}
@@ -1424,9 +1497,13 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-3">
-                      <p className="text-xs font-bold text-slate-600">New SIM</p>
+                      <p className="text-xs font-bold text-slate-600">
+                        New SIM
+                      </p>
                       <div>
-                        <label className="label mb-1 block">New SIM Serial</label>
+                        <label className="label mb-1 block">
+                          New SIM Serial
+                        </label>
                         <CreatableSelect
                           isClearable
                           isSearchable
@@ -1471,7 +1548,9 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
                     </div>
 
                     <div className="space-y-3">
-                      <p className="text-xs font-bold text-slate-600">Old SIM</p>
+                      <p className="text-xs font-bold text-slate-600">
+                        Old SIM
+                      </p>
                       <TextField
                         label="Old SIM Serial"
                         value={pair.oldSerialNumber ?? ""}
@@ -1565,56 +1644,56 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
                       </p>
                     )}
 
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    {[1, 2, 3].map((phaseNum) => {
-                      const caps = t.tenantCtCapacities ?? ["", "", ""];
-                      return (
-                        <TextField
-                          key={phaseNum}
-                          label={`CT Phase #${phaseNum}`}
-                          value={caps[phaseNum - 1] ?? ""}
-                          onChange={(e) => {
-                            const newCaps = [...caps];
-                            newCaps[phaseNum - 1] = e.target.value;
-                            handleUpdateTenant(idx, {
-                              tenantCtCapacities: newCaps,
-                            });
-                          }}
-                          placeholder={`Phase #${phaseNum} capacity`}
-                        />
-                      );
-                    })}
-                  </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      {[1, 2, 3].map((phaseNum) => {
+                        const caps = t.tenantCtCapacities ?? ["", "", ""];
+                        return (
+                          <TextField
+                            key={phaseNum}
+                            label={`CT Phase #${phaseNum}`}
+                            value={caps[phaseNum - 1] ?? ""}
+                            onChange={(e) => {
+                              const newCaps = [...caps];
+                              newCaps[phaseNum - 1] = e.target.value;
+                              handleUpdateTenant(idx, {
+                                tenantCtCapacities: newCaps,
+                              });
+                            }}
+                            placeholder={`Phase #${phaseNum} capacity`}
+                          />
+                        );
+                      })}
+                    </div>
 
-                  <div className="grid gap-3 sm:grid-cols-4">
-                    <ImageUploadField
-                      label="Meter Photo"
-                      value={t.meterPhoto}
-                      onChange={(v) =>
-                        handleUpdateTenant(idx, { meterPhoto: v || "" })
-                      }
-                    />
-                    {[1, 2, 3].map((phaseNum) => {
-                      const photos = t.ctPhasePhotos ?? ["", "", ""];
-                      return (
-                        <ImageUploadField
-                          key={phaseNum}
-                          label={`Phase #${phaseNum} Photo`}
-                          value={photos[phaseNum - 1]}
-                          onChange={(v) => {
-                            const newPhotos = [...photos];
-                            newPhotos[phaseNum - 1] = v || "";
-                            handleUpdateTenant(idx, {
-                              ctPhasePhotos: newPhotos,
-                            });
-                          }}
-                        />
-                      );
-                    })}
+                    <div className="grid gap-3 sm:grid-cols-4">
+                      <ImageUploadField
+                        label="Meter Photo"
+                        value={t.meterPhoto}
+                        onChange={(v) =>
+                          handleUpdateTenant(idx, { meterPhoto: v || "" })
+                        }
+                      />
+                      {[1, 2, 3].map((phaseNum) => {
+                        const photos = t.ctPhasePhotos ?? ["", "", ""];
+                        return (
+                          <ImageUploadField
+                            key={phaseNum}
+                            label={`Phase #${phaseNum} Photo`}
+                            value={photos[phaseNum - 1]}
+                            onChange={(v) => {
+                              const newPhotos = [...photos];
+                              newPhotos[phaseNum - 1] = v || "";
+                              handleUpdateTenant(idx, {
+                                ctPhasePhotos: newPhotos,
+                              });
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -1827,4 +1906,3 @@ export const AdminSiteDataEditor: React.FC<AdminSiteDataEditorProps> = ({
     </div>
   );
 };
-

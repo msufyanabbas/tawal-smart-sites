@@ -21,7 +21,11 @@ import {
   RmsScope,
 } from "@/types";
 import { apiErrorMessage, roleLabel, rmsScopeLabel } from "@/utils/helpers";
-import { downloadSiteRfpReport } from "@/api/reports";
+import {
+  downloadSiteRfpReport,
+  downloadSiteWordReport,
+  downloadSitePdfReport,
+} from "@/api/reports";
 import {
   RfpReportDialog,
   type RfpNarrative,
@@ -110,6 +114,8 @@ export const SiteDetailPage: React.FC = () => {
   const [rfpOpen, setRfpOpen] = useState(false);
   const [rfpStatus, setRfpStatus] = useState("");
   const [rfpNextAction, setRfpNextAction] = useState("");
+  const [wordBusy, setWordBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [isEditingData, setIsEditingData] = useState(false);
 
   if (isLoading) return <FullPageSpinner />;
@@ -187,6 +193,36 @@ export const SiteDetailPage: React.FC = () => {
     }
   };
 
+  const onDownloadWord = async () => {
+    setWordBusy(true);
+    const toastId = toast.loading("Generating Word document…");
+    try {
+      await downloadSiteWordReport(site._id, site.siteName);
+      toast.success("Word document downloaded", { id: toastId });
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Failed to download Word document"), {
+        id: toastId,
+      });
+    } finally {
+      setWordBusy(false);
+    }
+  };
+
+  const onDownloadPdf = async () => {
+    setPdfBusy(true);
+    const toastId = toast.loading("Generating PDF document…");
+    try {
+      await downloadSitePdfReport(site._id, site.siteName);
+      toast.success("PDF document downloaded", { id: toastId });
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Failed to download PDF document"), {
+        id: toastId,
+      });
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -198,9 +234,21 @@ export const SiteDetailPage: React.FC = () => {
         </div>
         <div className="flex gap-2">
           {(isAdmin || isManager) && (
-            <Button variant="secondary" onClick={() => setRfpOpen(true)}>
-              Generate RFP report
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                onClick={onDownloadWord}
+                loading={wordBusy}
+              >
+                Download Word
+              </Button>
+              <Button variant="secondary" onClick={onDownloadPdf} loading={pdfBusy}>
+                Download PDF
+              </Button>
+              <Button variant="secondary" onClick={() => setRfpOpen(true)}>
+                Generate RFP report
+              </Button>
+            </>
           )}
           {canAccept && (
             <Button onClick={onAccept} loading={accept.isPending}>

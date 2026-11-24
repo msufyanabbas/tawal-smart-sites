@@ -164,3 +164,73 @@ export const downloadBulkSiteRfpReports = async (
     failed: Number.isFinite(failed) ? failed : 0,
   };
 };
+
+/**
+ * Downloads the per-site Word document (.docx) based on the RMS Site I&C Checklist template.
+ */
+export const downloadSiteWordReport = async (
+  siteId: string,
+  fallbackName?: string,
+): Promise<void> => {
+  const response = await apiClient.get<Blob>(
+    `/reports/sites/${siteId}/word`,
+    { responseType: "blob" },
+  );
+
+  const disposition = String(
+    response.headers?.["content-disposition"] ?? "",
+  );
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+  const safeFallback = (fallbackName || "Site")
+    .replace(/[^A-Za-z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+
+  const blob = new Blob([response.data], {
+    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = match?.[1]
+    ? decodeURIComponent(match[1])
+    : `${safeFallback || "Site"}_IC_Checklist.docx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
+
+/**
+ * Downloads the per-site PDF document (.pdf) based on the RMS Site I&C Checklist template.
+ */
+export const downloadSitePdfReport = async (
+  siteId: string,
+  fallbackName?: string,
+): Promise<void> => {
+  const response = await apiClient.get<Blob>(
+    `/reports/sites/${siteId}/pdf`,
+    { responseType: "blob" },
+  );
+
+  const disposition = String(
+    response.headers?.["content-disposition"] ?? "",
+  );
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+  const safeFallback = (fallbackName || "Site")
+    .replace(/[^A-Za-z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+
+  const blob = new Blob([response.data], {
+    type: "application/pdf",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = match?.[1]
+    ? decodeURIComponent(match[1])
+    : `${safeFallback || "Site"}_IC_Checklist.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};

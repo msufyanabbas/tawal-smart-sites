@@ -17,15 +17,17 @@ async function bootstrap() {
   // rejects before this limit is reached.
   app.use(bodyParser.json({ limit: '100mb' }));
   app.use(bodyParser.urlencoded({ limit: '100mb', extended: true }));
-  // Enable CORS so the React web client can hit the API from a browser origin.
-  // CORS_ORIGINS is a comma-separated list; falls back to "*" in dev.
-  const allowed = (process.env.CORS_ORIGINS ?? '*')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  // Enable CORS for everyone and expose download headers
   app.enableCors({
-    origin: allowed.length === 1 && allowed[0] === '*' ? true : allowed,
+    origin: true,
     credentials: true,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    allowedHeaders: 'Content-Type,Accept,Authorization,X-Requested-With,Origin',
+    exposedHeaders: [
+      'Content-Disposition',
+      'X-Reports-Generated',
+      'X-Reports-Failed',
+    ],
   });
 
   // Activate the class-validator decorators declared on DTOs.
@@ -38,8 +40,8 @@ async function bootstrap() {
   );
 
   const port = process.env.PORT || 3000;
-  // Listen on all interfaces (IPv4 and IPv6)
-  await app.listen(port);
-  console.log(`Backend server is running on http://localhost:${port}`);
+  // Listen on all network interfaces (IPv4 0.0.0.0) so devices on the local network can connect
+  await app.listen(port, '0.0.0.0');
+  console.log(`Backend server is running on http://0.0.0.0:${port} (LAN accessible at http://192.168.1.196:${port})`);
 }
 bootstrap();

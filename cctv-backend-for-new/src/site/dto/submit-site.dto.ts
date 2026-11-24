@@ -38,6 +38,9 @@ export class MeterLineDetailsDto {
   @IsOptional() @IsString() yellowLineCurrentImage?: string;
   @IsOptional() @IsString() blueLineCurrent?: string;
   @IsOptional() @IsString() blueLineCurrentImage?: string;
+  @IsOptional() @IsString() redLinePowerFactor?: string;
+  @IsOptional() @IsString() yellowLinePowerFactor?: string;
+  @IsOptional() @IsString() blueLinePowerFactor?: string;
 }
 
 export class SimSwapTenantDto {
@@ -52,6 +55,9 @@ export class SimSwapTenantDto {
 
 export class AssignedTenantOnSiteDetailsDto {
   @IsOptional() @IsString() tenantName?: string;
+  @IsOptional() @IsString() redLinePowerFactor?: string;
+  @IsOptional() @IsString() yellowLinePowerFactor?: string;
+  @IsOptional() @IsString() blueLinePowerFactor?: string;
 
   @IsOptional()
   @ValidateNested()

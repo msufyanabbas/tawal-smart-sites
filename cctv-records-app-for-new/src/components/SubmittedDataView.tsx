@@ -1,4 +1,4 @@
-import { Image, TouchableOpacity, View } from "react-native";
+import { Image, ScrollView, TouchableOpacity, View } from "react-native";
 import { RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
@@ -6,9 +6,16 @@ import AppText from "../components/AppText";
 import { Card } from "../components/ui";
 
 import { SitesStackParamList } from "../navigation";
-import { ImagedSerialTag, RmsScope, Site, SiteUnitsPayload } from "../types";
+import {
+  ImagedSerialTag,
+  MeterLineDetails,
+  AssignedTenantOnSiteDetails,
+  RmsScope,
+  Site,
+  SiteUnitsPayload,
+} from "../types";
 
-import { spacing } from "../theme";
+import { colors, radius, spacing } from "../theme";
 import { styles } from "../utils/Styles";
 
 type Rt = RouteProp<SitesStackParamList, "SiteDetail">;
@@ -202,6 +209,84 @@ const relevantUnitGroups = (site: Site): UnitGroup[] => {
   }
   return out;
 };
+const emptyMeterLineDetails = (src?: MeterLineDetails): MeterLineDetails => ({
+  redLineVoltage: src?.redLineVoltage ?? "",
+  redLineVoltageImage: src?.redLineVoltageImage ?? "",
+  yellowLineVoltage: src?.yellowLineVoltage ?? "",
+  yellowLineVoltageImage: src?.yellowLineVoltageImage ?? "",
+  blueLineVoltage: src?.blueLineVoltage ?? "",
+  blueLineVoltageImage: src?.blueLineVoltageImage ?? "",
+  redLineCurrent: src?.redLineCurrent ?? "",
+  redLineCurrentImage: src?.redLineCurrentImage ?? "",
+  yellowLineCurrent: src?.yellowLineCurrent ?? "",
+  yellowLineCurrentImage: src?.yellowLineCurrentImage ?? "",
+  blueLineCurrent: src?.blueLineCurrent ?? "",
+  blueLineCurrentImage: src?.blueLineCurrentImage ?? "",
+});
+
+const SUBMITTED_METER_SECTIONS = [
+  {
+    key: "smartMeterDetails" as const,
+    title: "Smart Meter Details",
+    shortVoltage: "SM",
+    shortCurrent: "SM",
+  },
+  {
+    key: "multiMeterDetails" as const,
+    title: "Multi Meter Details",
+    shortVoltage: "Multi Meter",
+    shortCurrent: "Clamp Meter",
+  },
+  {
+    key: "itocDetails" as const,
+    title: "ITOC Details",
+    shortVoltage: "iTOC",
+    shortCurrent: "ITOC",
+  },
+] as const;
+
+const SUBMITTED_PHASE_LINES = [
+  {
+    code: "R",
+    name: "Red Line",
+    color: "#dc2626",
+    voltageKey: "redLineVoltage" as const,
+    voltageImageKey: "redLineVoltageImage" as const,
+    currentKey: "redLineCurrent" as const,
+    currentImageKey: "redLineCurrentImage" as const,
+    voltageLabel: "Red Line Voltage",
+    voltageImageLabel: "Red Line Voltage Image",
+    currentLabel: "Red Line Current",
+    currentImageLabel: "Red Line Current Image",
+  },
+  {
+    code: "Y",
+    name: "Yellow Line",
+    color: "#d97706",
+    voltageKey: "yellowLineVoltage" as const,
+    voltageImageKey: "yellowLineVoltageImage" as const,
+    currentKey: "yellowLineCurrent" as const,
+    currentImageKey: "yellowLineCurrentImage" as const,
+    voltageLabel: "Yellow Line Voltage",
+    voltageImageLabel: "Yellow Line Voltage Image",
+    currentLabel: "Yellow Line Current",
+    currentImageLabel: "Yellow Line Current Image",
+  },
+  {
+    code: "B",
+    name: "Blue Line",
+    color: "#2563eb",
+    voltageKey: "blueLineVoltage" as const,
+    voltageImageKey: "blueLineVoltageImage" as const,
+    currentKey: "blueLineCurrent" as const,
+    currentImageKey: "blueLineCurrentImage" as const,
+    voltageLabel: "Blue Line Voltage",
+    voltageImageLabel: "Blue Line Voltage Image",
+    currentLabel: "Blue Line Current",
+    currentImageLabel: "Blue Line Current Image",
+  },
+] as const;
+
 const SubmittedDataView: React.FC<{
   site: Site;
   onOpenImage: (uri: string) => void;
@@ -648,6 +733,473 @@ const SubmittedDataView: React.FC<{
           </Card>
         );
       })}
+
+      {/* Assigned Tenants on Site & Meter Details */}
+      {(site.assignedTenantsOnSIteDetails?.length ?? 0) > 0 && (
+        <Card>
+          <AppText style={styles.cardTitle}>
+            Assigned Tenants & Meter Details (
+            {site.assignedTenantsOnSIteDetails!.length})
+          </AppText>
+          {site.assignedTenantsOnSIteDetails!.map((tenant, idx) => {
+            const tenantLabel = tenant.tenantName
+              ? `Tenant #${idx + 1} — ${tenant.tenantName}`
+              : `Tenant #${idx + 1}`;
+            const sm = emptyMeterLineDetails(tenant.smartMeterDetails);
+            const mm = emptyMeterLineDetails(tenant.multiMeterDetails);
+            const itoc = emptyMeterLineDetails(tenant.itocDetails);
+
+            return (
+              <View
+                key={idx}
+                style={{
+                  backgroundColor: "#f8fafc",
+                  borderRadius: radius.md,
+                  padding: spacing.md,
+                  marginBottom: spacing.md,
+                  borderWidth: 1,
+                  borderColor: "#e2e8f0",
+                }}
+              >
+                <AppText
+                  style={[
+                    styles.unitHeading,
+                    {
+                      fontSize: 15,
+                      color: colors.brand,
+                      marginBottom: spacing.xs,
+                    },
+                  ]}
+                >
+                  {tenantLabel}
+                </AppText>
+
+                {/* Summary Table */}
+                <View
+                  style={{ marginTop: spacing.xs, marginBottom: spacing.md }}
+                >
+                  <AppText
+                    style={[styles.dataKey, { marginBottom: spacing.xs }]}
+                  >
+                    Readings Summary Table
+                  </AppText>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={true}>
+                    <View
+                      style={{
+                        borderWidth: 1,
+                        borderColor: "#cbd5e1",
+                        borderRadius: radius.sm,
+                        overflow: "hidden",
+                        backgroundColor: "#ffffff",
+                      }}
+                    >
+                      {/* Header Row 1 */}
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          borderBottomWidth: 1,
+                          borderBottomColor: "#cbd5e1",
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: 270,
+                            backgroundColor: "#0f172a",
+                            paddingVertical: 6,
+                            alignItems: "center",
+                            borderRightWidth: 1,
+                            borderRightColor: "#334155",
+                          }}
+                        >
+                          <AppText
+                            style={{
+                              color: "#ffffff",
+                              fontWeight: "bold",
+                              fontSize: 12,
+                            }}
+                          >
+                            Voltage
+                          </AppText>
+                        </View>
+                        <View
+                          style={{
+                            width: 270,
+                            backgroundColor: "#065f46",
+                            paddingVertical: 6,
+                            alignItems: "center",
+                            borderRightWidth: 1,
+                            borderRightColor: "#047857",
+                          }}
+                        >
+                          <AppText
+                            style={{
+                              color: "#ffffff",
+                              fontWeight: "bold",
+                              fontSize: 12,
+                            }}
+                          >
+                            Current
+                          </AppText>
+                        </View>
+                        <View
+                          style={{
+                            width: 90,
+                            backgroundColor: "#134e4a",
+                            paddingVertical: 6,
+                            alignItems: "center",
+                          }}
+                        >
+                          <AppText
+                            style={{
+                              color: "#ffffff",
+                              fontWeight: "bold",
+                              fontSize: 12,
+                            }}
+                          >
+                            Power Factor
+                          </AppText>
+                        </View>
+                      </View>
+                      {/* Header Row 2 */}
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          borderBottomWidth: 1,
+                          borderBottomColor: "#cbd5e1",
+                        }}
+                      >
+                        {["SM", "Multi Meter", "iTOC"].map((title, i) => (
+                          <View
+                            key={`vsh-${i}`}
+                            style={{
+                              width: 90,
+                              backgroundColor: "#e0f2fe",
+                              paddingVertical: 5,
+                              paddingHorizontal: 4,
+                              alignItems: "center",
+                              borderRightWidth: 1,
+                              borderRightColor: "#cbd5e1",
+                            }}
+                          >
+                            <AppText
+                              style={{
+                                fontSize: 11,
+                                fontWeight: "600",
+                                color: "#0369a1",
+                                textAlign: "center",
+                              }}
+                            >
+                              {title}
+                            </AppText>
+                          </View>
+                        ))}
+                        {["SM", "Clamp Meter", "ITOC"].map((title, i) => (
+                          <View
+                            key={`csh-${i}`}
+                            style={{
+                              width: 90,
+                              backgroundColor: "#d1fae5",
+                              paddingVertical: 5,
+                              paddingHorizontal: 4,
+                              alignItems: "center",
+                              borderRightWidth: 1,
+                              borderRightColor: "#cbd5e1",
+                            }}
+                          >
+                            <AppText
+                              style={{
+                                fontSize: 11,
+                                fontWeight: "600",
+                                color: "#047857",
+                                textAlign: "center",
+                              }}
+                            >
+                              {title}
+                            </AppText>
+                          </View>
+                        ))}
+                        <View
+                          style={{
+                            width: 90,
+                            backgroundColor: "#ccfbf1",
+                            paddingVertical: 5,
+                            paddingHorizontal: 4,
+                            alignItems: "center",
+                          }}
+                        >
+                          <AppText
+                            style={{
+                              fontSize: 11,
+                              fontWeight: "600",
+                              color: "#0f766e",
+                              textAlign: "center",
+                            }}
+                          >
+                            iTOC
+                          </AppText>
+                        </View>
+                      </View>
+                      {/* Data Row */}
+                      <View style={{ flexDirection: "row" }}>
+                        {[
+                          {
+                            r: sm.redLineVoltage,
+                            y: sm.yellowLineVoltage,
+                            b: sm.blueLineVoltage,
+                          },
+                          {
+                            r: mm.redLineVoltage,
+                            y: mm.yellowLineVoltage,
+                            b: mm.blueLineVoltage,
+                          },
+                          {
+                            r: itoc.redLineVoltage,
+                            y: itoc.yellowLineVoltage,
+                            b: itoc.blueLineVoltage,
+                          },
+                          {
+                            r: sm.redLineCurrent,
+                            y: sm.yellowLineCurrent,
+                            b: sm.blueLineCurrent,
+                          },
+                          {
+                            r: mm.redLineCurrent,
+                            y: mm.yellowLineCurrent,
+                            b: mm.blueLineCurrent,
+                          },
+                          {
+                            r: itoc.redLineCurrent,
+                            y: itoc.yellowLineCurrent,
+                            b: itoc.blueLineCurrent,
+                          },
+                          {
+                            r:
+                              tenant.redLinePowerFactor ??
+                              itoc.redLinePowerFactor,
+                            y:
+                              tenant.yellowLinePowerFactor ??
+                              itoc.yellowLinePowerFactor,
+                            b:
+                              tenant.blueLinePowerFactor ??
+                              itoc.blueLinePowerFactor,
+                          },
+                        ].map((cell, cIdx) => (
+                          <View
+                            key={cIdx}
+                            style={{
+                              width: 90,
+                              padding: 6,
+                              borderRightWidth: cIdx < 6 ? 1 : 0,
+                              borderRightColor: "#cbd5e1",
+                              backgroundColor:
+                                cIdx % 2 === 0 ? "#ffffff" : "#f8fafc",
+                            }}
+                          >
+                            <AppText style={{ fontSize: 11, marginBottom: 2 }}>
+                              <AppText
+                                style={{
+                                  fontWeight: "bold",
+                                  color: "#dc2626",
+                                }}
+                              >
+                                R-{" "}
+                              </AppText>
+                              {cell.r || "-"}
+                            </AppText>
+                            <AppText style={{ fontSize: 11, marginBottom: 2 }}>
+                              <AppText
+                                style={{
+                                  fontWeight: "bold",
+                                  color: "#d97706",
+                                }}
+                              >
+                                Y-{" "}
+                              </AppText>
+                              {cell.y || "-"}
+                            </AppText>
+                            <AppText style={{ fontSize: 11 }}>
+                              <AppText
+                                style={{
+                                  fontWeight: "bold",
+                                  color: "#2563eb",
+                                }}
+                              >
+                                B-{" "}
+                              </AppText>
+                              {cell.b || "-"}
+                            </AppText>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  </ScrollView>
+                </View>
+
+                {/* 3 Meter Detail Sections */}
+                {SUBMITTED_METER_SECTIONS.map((sec) => {
+                  const sectionData = emptyMeterLineDetails(tenant[sec.key]);
+                  return (
+                    <View
+                      key={sec.key}
+                      style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: radius.sm,
+                        borderWidth: 1,
+                        borderColor: "#e2e8f0",
+                        padding: spacing.sm,
+                        marginBottom: spacing.sm,
+                      }}
+                    >
+                      <AppText
+                        style={{
+                          fontWeight: "bold",
+                          color: colors.brand,
+                          fontSize: 13,
+                          marginBottom: spacing.xs,
+                        }}
+                      >
+                        {sec.title}
+                      </AppText>
+
+                      {SUBMITTED_PHASE_LINES.map((line) => {
+                        const vVal = sectionData[line.voltageKey];
+                        const vImg = sectionData[line.voltageImageKey];
+                        const cVal = sectionData[line.currentKey];
+                        const cImg = sectionData[line.currentImageKey];
+
+                        return (
+                          <View
+                            key={line.code}
+                            style={{
+                              borderTopWidth: 1,
+                              borderTopColor: "#f1f5f9",
+                              paddingTop: spacing.xs,
+                              marginTop: spacing.xs,
+                            }}
+                          >
+                            <View
+                              style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                marginBottom: 2,
+                              }}
+                            >
+                              <View
+                                style={{
+                                  width: 8,
+                                  height: 8,
+                                  borderRadius: 4,
+                                  backgroundColor: line.color,
+                                  marginRight: 6,
+                                }}
+                              />
+                              <AppText
+                                style={{
+                                  fontWeight: "bold",
+                                  color: line.color,
+                                  fontSize: 12,
+                                }}
+                              >
+                                {line.name} ({line.code})
+                              </AppText>
+                            </View>
+
+                            <View style={styles.dataRow}>
+                              <AppText style={styles.dataKey}>
+                                {line.voltageLabel}
+                              </AppText>
+                              <AppText style={styles.dataVal}>
+                                {vVal || "—"}
+                              </AppText>
+                            </View>
+                            {!!vImg && (
+                              <TouchableOpacity
+                                onPress={() => onOpenImage(vImg)}
+                                style={{ marginVertical: 4 }}
+                              >
+                                <Image
+                                  source={{ uri: vImg }}
+                                  style={styles.thumb}
+                                />
+                                <AppText style={styles.thumbCaption}>
+                                  {line.name} Voltage
+                                </AppText>
+                              </TouchableOpacity>
+                            )}
+
+                            <View style={styles.dataRow}>
+                              <AppText style={styles.dataKey}>
+                                {line.currentLabel}
+                              </AppText>
+                              <AppText style={styles.dataVal}>
+                                {cVal || "—"}
+                              </AppText>
+                            </View>
+                            {!!cImg && (
+                              <TouchableOpacity
+                                onPress={() => onOpenImage(cImg)}
+                                style={{ marginVertical: 4 }}
+                              >
+                                <Image
+                                  source={{ uri: cImg }}
+                                  style={styles.thumb}
+                                />
+                                <AppText style={styles.thumbCaption}>
+                                  {line.name} Current
+                                </AppText>
+                              </TouchableOpacity>
+                            )}
+                          </View>
+                        );
+                      })}
+                    </View>
+                  );
+                })}
+
+                {/* Power Factor (iTOC) */}
+                <View
+                  style={{
+                    backgroundColor: "#f0fdfa",
+                    borderRadius: radius.sm,
+                    borderWidth: 1,
+                    borderColor: "#ccfbf1",
+                    padding: spacing.sm,
+                  }}
+                >
+                  <AppText
+                    style={{
+                      fontWeight: "bold",
+                      color: "#0f766e",
+                      fontSize: 13,
+                      marginBottom: spacing.xs,
+                    }}
+                  >
+                    Power Factor (iTOC)
+                  </AppText>
+                  <View style={styles.dataRow}>
+                    <AppText style={styles.dataKey}>Red Line (R-)</AppText>
+                    <AppText style={styles.dataVal}>
+                      {tenant.redLinePowerFactor || "—"}
+                    </AppText>
+                  </View>
+                  <View style={styles.dataRow}>
+                    <AppText style={styles.dataKey}>Yellow Line (Y-)</AppText>
+                    <AppText style={styles.dataVal}>
+                      {tenant.yellowLinePowerFactor || "—"}
+                    </AppText>
+                  </View>
+                  <View style={styles.dataRow}>
+                    <AppText style={styles.dataKey}>Blue Line (B-)</AppText>
+                    <AppText style={styles.dataVal}>
+                      {tenant.blueLinePowerFactor || "—"}
+                    </AppText>
+                  </View>
+                </View>
+              </View>
+            );
+          })}
+        </Card>
+      )}
       {/* CCTV Site Installation Images */}
       {(site.rmsScope === RmsScope.CCTV ||
         !!site.cctvNvrPhoto ||

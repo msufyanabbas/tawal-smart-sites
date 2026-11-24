@@ -1,7 +1,9 @@
 import axios, { AxiosError, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 
+// If VITE_API_BASE_URL is not provided, use relative URL ('') so Vite dev server proxy
+// or production reverse proxy seamlessly forwards all API requests without CORS or firewall port blocks.
 export const API_BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:3000';
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
 export const ACCESS_TOKEN_KEY = 'access_token';
 export const REFRESH_TOKEN_KEY = 'refresh_token';

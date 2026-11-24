@@ -71,6 +71,10 @@ export class MeterLineDetails {
   @Prop({ type: String, default: '' }) yellowLineCurrentImage?: string;
   @Prop({ type: String, default: '' }) blueLineCurrent?: string;
   @Prop({ type: String, default: '' }) blueLineCurrentImage?: string;
+
+  @Prop({ type: String, default: '' }) redLinePowerFactor?: string;
+  @Prop({ type: String, default: '' }) yellowLinePowerFactor?: string;
+  @Prop({ type: String, default: '' }) blueLinePowerFactor?: string;
 }
 export const MeterLineDetailsSchema =
   SchemaFactory.createForClass(MeterLineDetails);
@@ -78,6 +82,9 @@ export const MeterLineDetailsSchema =
 @Schema({ _id: false })
 export class AssignedTenantOnSiteDetails {
   @Prop({ type: String, default: '' }) tenantName?: string;
+  @Prop({ type: String, default: '' }) redLinePowerFactor?: string;
+  @Prop({ type: String, default: '' }) yellowLinePowerFactor?: string;
+  @Prop({ type: String, default: '' }) blueLinePowerFactor?: string;
   @Prop({ type: MeterLineDetailsSchema, default: () => ({}) })
   smartMeterDetails?: MeterLineDetails;
   @Prop({ type: MeterLineDetailsSchema, default: () => ({}) })

@@ -53,6 +53,9 @@ export interface MeterLineDetails {
   yellowLineCurrentImage?: string;
   blueLineCurrent?: string;
   blueLineCurrentImage?: string;
+  redLinePowerFactor?: string;
+  yellowLinePowerFactor?: string;
+  blueLinePowerFactor?: string;
 }
 
 export interface SimSwapTenant {
@@ -64,6 +67,9 @@ export interface SimSwapTenant {
 
 export interface AssignedTenantOnSiteDetails {
   tenantName?: string;
+  redLinePowerFactor?: string;
+  yellowLinePowerFactor?: string;
+  blueLinePowerFactor?: string;
   smartMeterDetails?: MeterLineDetails;
   multiMeterDetails?: MeterLineDetails;
   itocDetails?: MeterLineDetails;

@@ -396,33 +396,40 @@ export const FieldEntryForm: React.FC<{ site: Site }> = ({ site }) => {
     )
       ? (site as any).assignedTenantsOnSIteDetails
       : [];
-    if (existingAssigned.length > 0) {
-      (out as any).assignedTenantsOnSIteDetails = existingAssigned
-        .slice(0, 4)
-        .map((t: any) => ({
+
+    const fallbackTenants =
+      existingAssigned.length > 0
+        ? existingAssigned
+        : existingTenants.some(
+            (t: any) =>
+              t?.smartMeterDetails ||
+              t?.multiMeterDetails ||
+              t?.itocDetails ||
+              t?.tenantName,
+          )
+          ? existingTenants
+          : [];
+
+    const initialTenantCount = Math.min(
+      4,
+      Math.max(site.numberOfTenants ?? 0, fallbackTenants.length, 0),
+    );
+
+    (out as any).assignedTenantsOnSIteDetails = Array.from(
+      { length: initialTenantCount },
+      (_, i) => {
+        const t = fallbackTenants[i] || existingTenants[i] || {};
+        return {
           tenantName: t?.tenantName ?? "",
+          redLinePowerFactor: t?.redLinePowerFactor ?? "",
+          yellowLinePowerFactor: t?.yellowLinePowerFactor ?? "",
+          blueLinePowerFactor: t?.blueLinePowerFactor ?? "",
           smartMeterDetails: emptyMeterLineDetails(t?.smartMeterDetails),
           multiMeterDetails: emptyMeterLineDetails(t?.multiMeterDetails),
           itocDetails: emptyMeterLineDetails(t?.itocDetails),
-        }));
-    } else if (
-      existingTenants.some(
-        (t: any) =>
-          t?.smartMeterDetails || t?.multiMeterDetails || t?.itocDetails,
-      )
-    ) {
-      // Fallback from legacy simSwapTenants if assignedTenantsOnSIteDetails not yet populated
-      (out as any).assignedTenantsOnSIteDetails = existingTenants
-        .slice(0, 4)
-        .map((t: any) => ({
-          tenantName: t?.tenantName ?? "",
-          smartMeterDetails: emptyMeterLineDetails(t?.smartMeterDetails),
-          multiMeterDetails: emptyMeterLineDetails(t?.multiMeterDetails),
-          itocDetails: emptyMeterLineDetails(t?.itocDetails),
-        }));
-    } else {
-      (out as any).assignedTenantsOnSIteDetails = [];
-    }
+        };
+      },
+    );
     // Seed materials sub-object
     out.materials = {
       numberOfRms: site.materials?.numberOfRms ?? 0,
@@ -603,6 +610,33 @@ export const FieldEntryForm: React.FC<{ site: Site }> = ({ site }) => {
       };
     }
     current[idx] = { ...current[idx], tenantName: name };
+    setValues((prev) => ({
+      ...(prev ?? {}),
+      assignedTenantsOnSIteDetails: current,
+    }));
+  };
+
+  const handleUpdateTenantPowerFactor = (
+    idx: number,
+    patch: {
+      redLinePowerFactor?: string;
+      yellowLinePowerFactor?: string;
+      blueLinePowerFactor?: string;
+    },
+  ) => {
+    const current = [
+      ...(((values as any).assignedTenantsOnSIteDetails ??
+        []) as AssignedTenantOnSiteDetails[]),
+    ];
+    if (!current[idx]) {
+      current[idx] = {
+        tenantName: "",
+        smartMeterDetails: emptyMeterLineDetails(),
+        multiMeterDetails: emptyMeterLineDetails(),
+        itocDetails: emptyMeterLineDetails(),
+      };
+    }
+    current[idx] = { ...current[idx], ...patch };
     setValues((prev) => ({
       ...(prev ?? {}),
       assignedTenantsOnSIteDetails: current,
@@ -1284,9 +1318,6 @@ export const FieldEntryForm: React.FC<{ site: Site }> = ({ site }) => {
                               className="rounded-lg border border-slate-200 p-4 space-y-2 bg-slate-50/50"
                             >
                               <div className="flex items-center justify-between">
-                                <span className="text-sm font-semibold text-slate-700">
-                                  Tenant {idx + 1}
-                                </span>
                                 {!readOnly && (
                                   <button
                                     type="button"
@@ -1399,9 +1430,15 @@ export const FieldEntryForm: React.FC<{ site: Site }> = ({ site }) => {
                               </th>
                               <th
                                 colSpan={3}
-                                className="bg-emerald-800 text-white font-bold py-2 px-3 text-center"
+                                className="bg-emerald-800 text-white font-bold py-2 px-3 text-center border-r border-slate-700"
                               >
                                 Current
+                              </th>
+                              <th
+                                colSpan={1}
+                                className="bg-teal-900 text-white font-bold py-2 px-3 text-center"
+                              >
+                                Power Factor
                               </th>
                             </tr>
                             <tr>
@@ -1422,6 +1459,9 @@ export const FieldEntryForm: React.FC<{ site: Site }> = ({ site }) => {
                               </th>
                               <th className="bg-emerald-100 text-slate-800 font-semibold py-1.5 px-3 border border-slate-300 text-center">
                                 ITOC
+                              </th>
+                              <th className="bg-teal-100 text-slate-800 font-semibold py-1.5 px-3 border border-slate-300 text-center">
+                                iTOC
                               </th>
                             </tr>
                           </thead>
@@ -1457,6 +1497,17 @@ export const FieldEntryForm: React.FC<{ site: Site }> = ({ site }) => {
                                   r: itoc.redLineCurrent,
                                   y: itoc.yellowLineCurrent,
                                   b: itoc.blueLineCurrent,
+                                },
+                                {
+                                  r:
+                                    tenant.redLinePowerFactor ??
+                                    itoc.redLinePowerFactor,
+                                  y:
+                                    tenant.yellowLinePowerFactor ??
+                                    itoc.yellowLinePowerFactor,
+                                  b:
+                                    tenant.blueLinePowerFactor ??
+                                    itoc.blueLinePowerFactor,
                                 },
                               ].map((cell, cIdx) => (
                                 <td
@@ -1644,6 +1695,56 @@ export const FieldEntryForm: React.FC<{ site: Site }> = ({ site }) => {
                           </div>
                         );
                       })}
+
+                      {/* Power Factor Card */}
+                      <div className="card">
+                        <div className="card-body space-y-4">
+                          <div className="border-b border-slate-100 pb-2">
+                            <h4 className="card-title text-sm">
+                              Power Factor (iTOC) ({tenantLabel})
+                            </h4>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Enter Power Factor values for Red, Yellow, and
+                              Blue lines for {tenantLabel}.
+                            </p>
+                          </div>
+                          <div className="grid gap-4 sm:grid-cols-3">
+                            <TextField
+                              label="Red Line Power Factor (R-)"
+                              placeholder="e.g. 0.99"
+                              value={tenant.redLinePowerFactor ?? ""}
+                              disabled={readOnly}
+                              onChange={(e) =>
+                                handleUpdateTenantPowerFactor(idx, {
+                                  redLinePowerFactor: e.target.value,
+                                })
+                              }
+                            />
+                            <TextField
+                              label="Yellow Line Power Factor (Y-)"
+                              placeholder="e.g. 0.99"
+                              value={tenant.yellowLinePowerFactor ?? ""}
+                              disabled={readOnly}
+                              onChange={(e) =>
+                                handleUpdateTenantPowerFactor(idx, {
+                                  yellowLinePowerFactor: e.target.value,
+                                })
+                              }
+                            />
+                            <TextField
+                              label="Blue Line Power Factor (B-)"
+                              placeholder="e.g. 1"
+                              value={tenant.blueLinePowerFactor ?? ""}
+                              disabled={readOnly}
+                              onChange={(e) =>
+                                handleUpdateTenantPowerFactor(idx, {
+                                  blueLinePowerFactor: e.target.value,
+                                })
+                              }
+                            />
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   );
                 })}

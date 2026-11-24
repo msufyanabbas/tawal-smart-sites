@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Image,
+  ScrollView,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -17,6 +18,8 @@ import { Dropdown } from "react-native-element-dropdown";
 
 import {
   ImagedSerialTag,
+  MeterLineDetails,
+  AssignedTenantOnSiteDetails,
   RmsScope,
   Site,
   SiteUnitsPayload,
@@ -32,6 +35,92 @@ import {
 import { runOcr, scanSimSerialFromOcr } from "../utils/ocrUtils";
 import { colors, radius, spacing } from "../theme";
 import { styles } from "../utils/Styles";
+
+const STANDARD_TENANT_OPTIONS = [
+  "STC",
+  "Mobily",
+  "Zain",
+  "ITC",
+  "Aramco Digital",
+];
+
+const emptyMeterLineDetails = (src?: MeterLineDetails): MeterLineDetails => ({
+  redLineVoltage: src?.redLineVoltage ?? "",
+  redLineVoltageImage: src?.redLineVoltageImage ?? "",
+  yellowLineVoltage: src?.yellowLineVoltage ?? "",
+  yellowLineVoltageImage: src?.yellowLineVoltageImage ?? "",
+  blueLineVoltage: src?.blueLineVoltage ?? "",
+  blueLineVoltageImage: src?.blueLineVoltageImage ?? "",
+  redLineCurrent: src?.redLineCurrent ?? "",
+  redLineCurrentImage: src?.redLineCurrentImage ?? "",
+  yellowLineCurrent: src?.yellowLineCurrent ?? "",
+  yellowLineCurrentImage: src?.yellowLineCurrentImage ?? "",
+  blueLineCurrent: src?.blueLineCurrent ?? "",
+  blueLineCurrentImage: src?.blueLineCurrentImage ?? "",
+});
+
+const TENANT_METER_SECTIONS = [
+  {
+    key: "smartMeterDetails" as const,
+    title: "Smart Meter Details",
+    shortVoltage: "SM",
+    shortCurrent: "SM",
+  },
+  {
+    key: "multiMeterDetails" as const,
+    title: "Multi Meter Details",
+    shortVoltage: "Multi Meter",
+    shortCurrent: "Clamp Meter",
+  },
+  {
+    key: "itocDetails" as const,
+    title: "ITOC Details",
+    shortVoltage: "iTOC",
+    shortCurrent: "ITOC",
+  },
+] as const;
+
+const METER_PHASE_LINES = [
+  {
+    code: "R",
+    name: "Red Line",
+    color: "#dc2626",
+    voltageKey: "redLineVoltage" as const,
+    voltageImageKey: "redLineVoltageImage" as const,
+    currentKey: "redLineCurrent" as const,
+    currentImageKey: "redLineCurrentImage" as const,
+    voltageLabel: "Red Line Voltage",
+    voltageImageLabel: "Red Line Voltage Image",
+    currentLabel: "Red Line Current",
+    currentImageLabel: "Red Line Current Image",
+  },
+  {
+    code: "Y",
+    name: "Yellow Line",
+    color: "#d97706",
+    voltageKey: "yellowLineVoltage" as const,
+    voltageImageKey: "yellowLineVoltageImage" as const,
+    currentKey: "yellowLineCurrent" as const,
+    currentImageKey: "yellowLineCurrentImage" as const,
+    voltageLabel: "Yellow Line Voltage",
+    voltageImageLabel: "Yellow Line Voltage Image",
+    currentLabel: "Yellow Line Current",
+    currentImageLabel: "Yellow Line Current Image",
+  },
+  {
+    code: "B",
+    name: "Blue Line",
+    color: "#2563eb",
+    voltageKey: "blueLineVoltage" as const,
+    voltageImageKey: "blueLineVoltageImage" as const,
+    currentKey: "blueLineCurrent" as const,
+    currentImageKey: "blueLineCurrentImage" as const,
+    voltageLabel: "Blue Line Voltage",
+    voltageImageLabel: "Blue Line Voltage Image",
+    currentLabel: "Blue Line Current",
+    currentImageLabel: "Blue Line Current Image",
+  },
+] as const;
 
 const FieldEntryForm: React.FC<{
   site: Site;
@@ -205,6 +294,47 @@ const FieldEntryForm: React.FC<{
         meterPhoto: undefined,
         ctPhasePhotos: undefined,
       }));
+    }
+    // Assigned Tenants On Site Details – remove image fields
+    if (out.assignedTenantsOnSIteDetails) {
+      out.assignedTenantsOnSIteDetails = out.assignedTenantsOnSIteDetails.map(
+        (t) => ({
+          ...t,
+          smartMeterDetails: t.smartMeterDetails
+            ? {
+                ...t.smartMeterDetails,
+                redLineVoltageImage: undefined,
+                yellowLineVoltageImage: undefined,
+                blueLineVoltageImage: undefined,
+                redLineCurrentImage: undefined,
+                yellowLineCurrentImage: undefined,
+                blueLineCurrentImage: undefined,
+              }
+            : undefined,
+          multiMeterDetails: t.multiMeterDetails
+            ? {
+                ...t.multiMeterDetails,
+                redLineVoltageImage: undefined,
+                yellowLineVoltageImage: undefined,
+                blueLineVoltageImage: undefined,
+                redLineCurrentImage: undefined,
+                yellowLineCurrentImage: undefined,
+                blueLineCurrentImage: undefined,
+              }
+            : undefined,
+          itocDetails: t.itocDetails
+            ? {
+                ...t.itocDetails,
+                redLineVoltageImage: undefined,
+                yellowLineVoltageImage: undefined,
+                blueLineVoltageImage: undefined,
+                redLineCurrentImage: undefined,
+                yellowLineCurrentImage: undefined,
+                blueLineCurrentImage: undefined,
+              }
+            : undefined,
+        }),
+      );
     }
     // Unit groups (rmsUnits, simCards, fenceLockUnits, etc.) – remove image fields
     for (const key of Object.keys(out) as Array<keyof SiteUnitsPayload>) {
@@ -400,6 +530,881 @@ const FieldEntryForm: React.FC<{
       onUpdateSimSwapTenant?.(tenantIdx, { ctPhasePhotos: phasePhotos });
       return { ...values, simSwapTenants: tenants };
     });
+  };
+
+  // ── Assigned Tenants on Site & Meter Readings ────────────────────────────
+  const assignedTenants = useMemo(() => {
+    const list = (values.assignedTenantsOnSIteDetails ??
+      []) as AssignedTenantOnSiteDetails[];
+    const targetCount = Math.min(
+      4,
+      Math.max(site.numberOfTenants ?? 0, list.length, 0),
+    );
+    if (list.length < targetCount && targetCount > 0) {
+      const filled = [...list];
+      for (let i = list.length; i < targetCount; i++) {
+        filled.push({
+          tenantName: values.simSwapTenants?.[i]?.tenantName ?? "",
+          smartMeterDetails: emptyMeterLineDetails(),
+          multiMeterDetails: emptyMeterLineDetails(),
+          itocDetails: emptyMeterLineDetails(),
+        });
+      }
+      return filled;
+    }
+    return list;
+  }, [
+    values.assignedTenantsOnSIteDetails,
+    site.numberOfTenants,
+    values.simSwapTenants,
+  ]);
+
+  useEffect(() => {
+    const list = values.assignedTenantsOnSIteDetails ?? [];
+    const targetCount = Math.min(
+      4,
+      Math.max(site.numberOfTenants ?? 0, list.length, 0),
+    );
+    if (list.length < targetCount && targetCount > 0 && setUnitValues) {
+      const filled = [...list];
+      for (let i = list.length; i < targetCount; i++) {
+        filled.push({
+          tenantName: values.simSwapTenants?.[i]?.tenantName ?? "",
+          smartMeterDetails: emptyMeterLineDetails(),
+          multiMeterDetails: emptyMeterLineDetails(),
+          itocDetails: emptyMeterLineDetails(),
+        });
+      }
+      setUnitValues((prev) => ({
+        ...prev,
+        assignedTenantsOnSIteDetails: filled,
+      }));
+    }
+  }, [site.numberOfTenants, setUnitValues]);
+
+  const updateAssignedTenants = (newTenants: AssignedTenantOnSiteDetails[]) => {
+    if (setUnitValues) {
+      setUnitValues((prev) => ({
+        ...prev,
+        assignedTenantsOnSIteDetails: newTenants,
+      }));
+    }
+  };
+
+  const handleAddTenant = () => {
+    if (assignedTenants.length >= 4) {
+      Alert.alert(
+        "Limit Reached",
+        "A maximum of 4 tenants can be added per site.",
+      );
+      return;
+    }
+    const next = [
+      ...assignedTenants,
+      {
+        tenantName: "",
+        smartMeterDetails: emptyMeterLineDetails(),
+        multiMeterDetails: emptyMeterLineDetails(),
+        itocDetails: emptyMeterLineDetails(),
+      },
+    ];
+    updateAssignedTenants(next);
+  };
+
+  const handleRemoveTenant = (idx: number) => {
+    Alert.alert(
+      "Remove Tenant",
+      `Are you sure you want to remove Tenant #${idx + 1}?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: () => {
+            const next = [...assignedTenants];
+            next.splice(idx, 1);
+            updateAssignedTenants(next);
+          },
+        },
+      ],
+    );
+  };
+
+  const handleUpdateTenantName = (idx: number, name: string) => {
+    if (name && name !== "Other") {
+      const isAlreadyTaken = assignedTenants.some(
+        (t, i) =>
+          i !== idx &&
+          t.tenantName?.trim().toLowerCase() === name.trim().toLowerCase(),
+      );
+      if (isAlreadyTaken) {
+        Alert.alert(
+          "Duplicate Tenant",
+          `"${name}" is already assigned to another tenant. Please select a different tenant name.`,
+        );
+        return;
+      }
+    }
+    const next = [...assignedTenants];
+    if (!next[idx]) {
+      next[idx] = {
+        tenantName: "",
+        smartMeterDetails: emptyMeterLineDetails(),
+        multiMeterDetails: emptyMeterLineDetails(),
+        itocDetails: emptyMeterLineDetails(),
+      };
+    }
+    next[idx] = { ...next[idx], tenantName: name };
+    updateAssignedTenants(next);
+  };
+
+  const handleUpdateTenantPowerFactor = (
+    idx: number,
+    patch: {
+      redLinePowerFactor?: string;
+      yellowLinePowerFactor?: string;
+      blueLinePowerFactor?: string;
+    },
+  ) => {
+    const next = [...assignedTenants];
+    if (!next[idx]) {
+      next[idx] = {
+        tenantName: "",
+        smartMeterDetails: emptyMeterLineDetails(),
+        multiMeterDetails: emptyMeterLineDetails(),
+        itocDetails: emptyMeterLineDetails(),
+      };
+    }
+    next[idx] = { ...next[idx], ...patch };
+    updateAssignedTenants(next);
+  };
+
+  const handleUpdateTenantMeterDetails = (
+    tenantIdx: number,
+    sectionKey: "smartMeterDetails" | "multiMeterDetails" | "itocDetails",
+    patch: Partial<MeterLineDetails>,
+  ) => {
+    const next = [...assignedTenants];
+    const existingTenant = next[tenantIdx] ?? {
+      tenantName: "",
+    };
+    next[tenantIdx] = {
+      ...existingTenant,
+      [sectionKey]: {
+        ...emptyMeterLineDetails(existingTenant[sectionKey]),
+        ...patch,
+      },
+    };
+    updateAssignedTenants(next);
+  };
+
+  const handleTenantMeterPhotoPicked = (
+    tenantIdx: number,
+    sectionKey: "smartMeterDetails" | "multiMeterDetails" | "itocDetails",
+    imageField: keyof MeterLineDetails,
+    uri: string,
+  ) => {
+    const imageKey = `tenant-${tenantIdx}-${sectionKey}-${String(imageField)}`;
+    withImageUpload(imageKey, () => {
+      const next = [...assignedTenants];
+      const existingTenant = next[tenantIdx] ?? { tenantName: "" };
+      next[tenantIdx] = {
+        ...existingTenant,
+        [sectionKey]: {
+          ...emptyMeterLineDetails(existingTenant[sectionKey]),
+          [imageField]: uri,
+        },
+      };
+      updateAssignedTenants(next);
+      return { ...values, assignedTenantsOnSIteDetails: next };
+    });
+  };
+
+  const handleClearTenantMeterPhoto = (
+    tenantIdx: number,
+    sectionKey: "smartMeterDetails" | "multiMeterDetails" | "itocDetails",
+    imageField: keyof MeterLineDetails,
+  ) => {
+    handleUpdateTenantMeterDetails(tenantIdx, sectionKey, {
+      [imageField]: "",
+    });
+  };
+
+  const renderAssignedTenantsSection = () => {
+    return (
+      <View style={{ marginTop: spacing.lg }}>
+        {/* Header with title and Add Tenant button */}
+        <Card style={{ marginBottom: spacing.md }}>
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: spacing.xs,
+            }}
+          >
+            <View style={{ flex: 1, marginRight: spacing.sm }}>
+              <AppText style={styles.cardTitle}>
+                Assigned Tenants On Site & Meter Details
+              </AppText>
+              <AppText style={styles.muted}>
+                Manage up to 4 tenants with Smart Meter, Multi Meter, ITOC
+                Voltage & Current readings and Power Factor.
+              </AppText>
+            </View>
+            {assignedTenants.length < 4 && (
+              <Button
+                title="+ Add Tenant"
+                variant="secondary"
+                onPress={handleAddTenant}
+              />
+            )}
+          </View>
+        </Card>
+
+        {assignedTenants.length === 0 && (
+          <Card>
+            <AppText
+              style={[
+                styles.muted,
+                { textAlign: "center", paddingVertical: spacing.md },
+              ]}
+            >
+              No tenants configured yet. Tap "+ Add Tenant" to configure a
+              tenant on this site.
+            </AppText>
+          </Card>
+        )}
+
+        {assignedTenants.map((tenant, idx) => {
+          const tenantLabel = tenant.tenantName
+            ? `Tenant ${idx + 1} (${tenant.tenantName})`
+            : `Tenant ${idx + 1}`;
+          const sm = emptyMeterLineDetails(tenant.smartMeterDetails);
+          const mm = emptyMeterLineDetails(tenant.multiMeterDetails);
+          const itoc = emptyMeterLineDetails(tenant.itocDetails);
+
+          return (
+            <Card
+              key={idx}
+              style={{
+                marginBottom: spacing.lg,
+                borderColor: colors.brand,
+                borderWidth: 1,
+              }}
+            >
+              {/* Tenant Header */}
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  borderBottomWidth: 1,
+                  borderBottomColor: "#e2e8f0",
+                  paddingBottom: spacing.sm,
+                  marginBottom: spacing.md,
+                }}
+              >
+                <AppText
+                  style={[
+                    styles.cardTitle,
+                    { color: colors.brand, fontSize: 16 },
+                  ]}
+                >
+                  {tenantLabel}
+                </AppText>
+                <TouchableOpacity
+                  onPress={() => handleRemoveTenant(idx)}
+                  style={{
+                    backgroundColor: "#fee2e2",
+                    paddingHorizontal: spacing.sm,
+                    paddingVertical: spacing.xs / 2,
+                    borderRadius: radius.sm,
+                  }}
+                >
+                  <AppText
+                    style={{
+                      color: "#b91c1c",
+                      fontWeight: "bold",
+                      fontSize: 12,
+                    }}
+                  >
+                    Remove
+                  </AppText>
+                </TouchableOpacity>
+              </View>
+
+              {/* Tenant Name Selector */}
+              <PickerField
+                label="Select Tenant Name *"
+                value={tenant.tenantName || undefined}
+                options={STANDARD_TENANT_OPTIONS}
+                placeholder="Choose tenant (e.g. STC, Mobily, Zain)..."
+                onChange={(chosen) => handleUpdateTenantName(idx, chosen)}
+              />
+
+              {/* If "Other" chosen or custom name */}
+              {tenant.tenantName === "Other" && (
+                <Field
+                  label="Custom Tenant Name *"
+                  placeholder="Enter custom tenant name"
+                  value={tenant.tenantName === "Other" ? "" : tenant.tenantName}
+                  onChangeText={(txt) => handleUpdateTenantName(idx, txt)}
+                />
+              )}
+
+              {/* Reference Summary Table: Voltage (SM / Multi Meter / iTOC) & Current (SM / Clamp Meter / ITOC) & Power Factor */}
+              <View style={{ marginTop: spacing.sm, marginBottom: spacing.md }}>
+                <AppText
+                  style={[styles.imgLabel, { marginBottom: spacing.xs }]}
+                >
+                  Readings Summary Table (
+                  {tenant.tenantName || `Tenant ${idx + 1}`})
+                </AppText>
+                <ScrollView horizontal showsHorizontalScrollIndicator={true}>
+                  <View
+                    style={{
+                      borderWidth: 1,
+                      borderColor: "#cbd5e1",
+                      borderRadius: radius.sm,
+                      overflow: "hidden",
+                      backgroundColor: "#ffffff",
+                    }}
+                  >
+                    {/* Header Row 1 */}
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        borderBottomWidth: 1,
+                        borderBottomColor: "#cbd5e1",
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 270,
+                          backgroundColor: "#0f172a",
+                          paddingVertical: 6,
+                          alignItems: "center",
+                          borderRightWidth: 1,
+                          borderRightColor: "#334155",
+                        }}
+                      >
+                        <AppText
+                          style={{
+                            color: "#ffffff",
+                            fontWeight: "bold",
+                            fontSize: 12,
+                          }}
+                        >
+                          Voltage
+                        </AppText>
+                      </View>
+                      <View
+                        style={{
+                          width: 270,
+                          backgroundColor: "#065f46",
+                          paddingVertical: 6,
+                          alignItems: "center",
+                          borderRightWidth: 1,
+                          borderRightColor: "#047857",
+                        }}
+                      >
+                        <AppText
+                          style={{
+                            color: "#ffffff",
+                            fontWeight: "bold",
+                            fontSize: 12,
+                          }}
+                        >
+                          Current
+                        </AppText>
+                      </View>
+                      <View
+                        style={{
+                          width: 90,
+                          backgroundColor: "#134e4a",
+                          paddingVertical: 6,
+                          alignItems: "center",
+                        }}
+                      >
+                        <AppText
+                          style={{
+                            color: "#ffffff",
+                            fontWeight: "bold",
+                            fontSize: 12,
+                          }}
+                        >
+                          Power Factor
+                        </AppText>
+                      </View>
+                    </View>
+                    {/* Header Row 2 */}
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        borderBottomWidth: 1,
+                        borderBottomColor: "#cbd5e1",
+                      }}
+                    >
+                      {["SM", "Multi Meter", "iTOC"].map((title, i) => (
+                        <View
+                          key={`vh-${i}`}
+                          style={{
+                            width: 90,
+                            backgroundColor: "#e0f2fe",
+                            paddingVertical: 5,
+                            paddingHorizontal: 4,
+                            alignItems: "center",
+                            borderRightWidth: 1,
+                            borderRightColor: "#cbd5e1",
+                          }}
+                        >
+                          <AppText
+                            style={{
+                              fontSize: 11,
+                              fontWeight: "600",
+                              color: "#0369a1",
+                              textAlign: "center",
+                            }}
+                          >
+                            {title}
+                          </AppText>
+                        </View>
+                      ))}
+                      {["SM", "Clamp Meter", "ITOC"].map((title, i) => (
+                        <View
+                          key={`ch-${i}`}
+                          style={{
+                            width: 90,
+                            backgroundColor: "#d1fae5",
+                            paddingVertical: 5,
+                            paddingHorizontal: 4,
+                            alignItems: "center",
+                            borderRightWidth: 1,
+                            borderRightColor: "#cbd5e1",
+                          }}
+                        >
+                          <AppText
+                            style={{
+                              fontSize: 11,
+                              fontWeight: "600",
+                              color: "#047857",
+                              textAlign: "center",
+                            }}
+                          >
+                            {title}
+                          </AppText>
+                        </View>
+                      ))}
+                      <View
+                        style={{
+                          width: 90,
+                          backgroundColor: "#ccfbf1",
+                          paddingVertical: 5,
+                          paddingHorizontal: 4,
+                          alignItems: "center",
+                        }}
+                      >
+                        <AppText
+                          style={{
+                            fontSize: 11,
+                            fontWeight: "600",
+                            color: "#0f766e",
+                            textAlign: "center",
+                          }}
+                        >
+                          iTOC
+                        </AppText>
+                      </View>
+                    </View>
+                    {/* Data Row */}
+                    <View style={{ flexDirection: "row" }}>
+                      {[
+                        {
+                          r: sm.redLineVoltage,
+                          y: sm.yellowLineVoltage,
+                          b: sm.blueLineVoltage,
+                        },
+                        {
+                          r: mm.redLineVoltage,
+                          y: mm.yellowLineVoltage,
+                          b: mm.blueLineVoltage,
+                        },
+                        {
+                          r: itoc.redLineVoltage,
+                          y: itoc.yellowLineVoltage,
+                          b: itoc.blueLineVoltage,
+                        },
+                        {
+                          r: sm.redLineCurrent,
+                          y: sm.yellowLineCurrent,
+                          b: sm.blueLineCurrent,
+                        },
+                        {
+                          r: mm.redLineCurrent,
+                          y: mm.yellowLineCurrent,
+                          b: mm.blueLineCurrent,
+                        },
+                        {
+                          r: itoc.redLineCurrent,
+                          y: itoc.yellowLineCurrent,
+                          b: itoc.blueLineCurrent,
+                        },
+                        {
+                          r:
+                            tenant.redLinePowerFactor ??
+                            itoc.redLinePowerFactor,
+                          y:
+                            tenant.yellowLinePowerFactor ??
+                            itoc.yellowLinePowerFactor,
+                          b:
+                            tenant.blueLinePowerFactor ??
+                            itoc.blueLinePowerFactor,
+                        },
+                      ].map((cell, cIdx) => (
+                        <View
+                          key={cIdx}
+                          style={{
+                            width: 90,
+                            padding: 6,
+                            borderRightWidth: cIdx < 6 ? 1 : 0,
+                            borderRightColor: "#cbd5e1",
+                            backgroundColor:
+                              cIdx % 2 === 0 ? "#ffffff" : "#f8fafc",
+                          }}
+                        >
+                          <AppText style={{ fontSize: 11, marginBottom: 2 }}>
+                            <AppText
+                              style={{ fontWeight: "bold", color: "#dc2626" }}
+                            >
+                              R-{" "}
+                            </AppText>
+                            {cell.r || "-"}
+                          </AppText>
+                          <AppText style={{ fontSize: 11, marginBottom: 2 }}>
+                            <AppText
+                              style={{ fontWeight: "bold", color: "#d97706" }}
+                            >
+                              Y-{" "}
+                            </AppText>
+                            {cell.y || "-"}
+                          </AppText>
+                          <AppText style={{ fontSize: 11 }}>
+                            <AppText
+                              style={{ fontWeight: "bold", color: "#2563eb" }}
+                            >
+                              B-{" "}
+                            </AppText>
+                            {cell.b || "-"}
+                          </AppText>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                </ScrollView>
+              </View>
+
+              {/* 3 Meter Detail Sections: Smart Meter, Multi Meter, ITOC */}
+              {TENANT_METER_SECTIONS.map((sec) => {
+                const sectionData = emptyMeterLineDetails(tenant[sec.key]);
+                return (
+                  <View
+                    key={sec.key}
+                    style={{
+                      borderWidth: 1,
+                      borderColor: "#e2e8f0",
+                      borderRadius: radius.md,
+                      padding: spacing.sm,
+                      marginBottom: spacing.md,
+                      backgroundColor: "#f8fafc",
+                    }}
+                  >
+                    <AppText
+                      style={[
+                        styles.unitHeading,
+                        {
+                          fontSize: 14,
+                          color: colors.brand,
+                          marginBottom: spacing.xs,
+                        },
+                      ]}
+                    >
+                      {sec.title}
+                    </AppText>
+
+                    {METER_PHASE_LINES.map((line) => {
+                      const vImgKey = `tenant-${idx}-${sec.key}-${String(
+                        line.voltageImageKey,
+                      )}`;
+                      const cImgKey = `tenant-${idx}-${sec.key}-${String(
+                        line.currentImageKey,
+                      )}`;
+                      const vImg = sectionData[line.voltageImageKey];
+                      const cImg = sectionData[line.currentImageKey];
+
+                      return (
+                        <View
+                          key={line.code}
+                          style={{
+                            borderWidth: 1,
+                            borderColor: "#e2e8f0",
+                            borderRadius: radius.sm,
+                            padding: spacing.sm,
+                            marginTop: spacing.xs,
+                            backgroundColor: "#ffffff",
+                          }}
+                        >
+                          <View
+                            style={{
+                              flexDirection: "row",
+                              alignItems: "center",
+                              marginBottom: spacing.xs,
+                            }}
+                          >
+                            <View
+                              style={{
+                                width: 8,
+                                height: 8,
+                                borderRadius: 4,
+                                backgroundColor: line.color,
+                                marginRight: 6,
+                              }}
+                            />
+                            <AppText
+                              style={{
+                                fontWeight: "bold",
+                                color: line.color,
+                                fontSize: 13,
+                              }}
+                            >
+                              {line.name} ({line.code})
+                            </AppText>
+                          </View>
+
+                          {/* Voltage Input & Photo */}
+                          <Field
+                            label={`${line.voltageLabel} (${sec.shortVoltage})`}
+                            placeholder={`Enter ${line.name} voltage`}
+                            value={sectionData[line.voltageKey] ?? ""}
+                            keyboardType="numeric"
+                            onChangeText={(val) =>
+                              handleUpdateTenantMeterDetails(idx, sec.key, {
+                                [line.voltageKey]: val,
+                              })
+                            }
+                          />
+
+                          <AppText style={styles.imgLabel}>
+                            {line.voltageImageLabel}
+                          </AppText>
+                          {vImg ? (
+                            <TouchableOpacity
+                              onPress={() => onOpenImage(vImg)}
+                              onLongPress={() =>
+                                Alert.alert("Replace Voltage Photo?", "", [
+                                  { text: "Cancel", style: "cancel" },
+                                  {
+                                    text: "Replace",
+                                    onPress: () =>
+                                      handleClearTenantMeterPhoto(
+                                        idx,
+                                        sec.key,
+                                        line.voltageImageKey,
+                                      ),
+                                  },
+                                ])
+                              }
+                            >
+                              <View style={styles.thumbContainer}>
+                                <Image
+                                  source={{ uri: vImg }}
+                                  style={styles.thumbLg}
+                                />
+                                {isUploading(vImgKey) && (
+                                  <View style={styles.uploadOverlay}>
+                                    <ActivityIndicator
+                                      size="small"
+                                      color="#fff"
+                                    />
+                                    <AppText
+                                      style={{
+                                        color: "#fff",
+                                        fontSize: 10,
+                                        marginTop: 4,
+                                      }}
+                                    >
+                                      Uploading...
+                                    </AppText>
+                                  </View>
+                                )}
+                              </View>
+                            </TouchableOpacity>
+                          ) : (
+                            <CustomImagePicker
+                              imageUri={vImg}
+                              onImageSelected={(uri) =>
+                                handleTenantMeterPhotoPicked(
+                                  idx,
+                                  sec.key,
+                                  line.voltageImageKey,
+                                  uri,
+                                )
+                              }
+                              label={`Tap to add ${line.name} voltage photo`}
+                            />
+                          )}
+
+                          {/* Current Input & Photo */}
+                          <View style={{ marginTop: spacing.sm }}>
+                            <Field
+                              label={`${line.currentLabel} (${sec.shortCurrent})`}
+                              placeholder={`Enter ${line.name} current`}
+                              value={sectionData[line.currentKey] ?? ""}
+                              keyboardType="numeric"
+                              onChangeText={(val) =>
+                                handleUpdateTenantMeterDetails(idx, sec.key, {
+                                  [line.currentKey]: val,
+                                })
+                              }
+                            />
+                            <AppText style={styles.imgLabel}>
+                              {line.currentImageLabel}
+                            </AppText>
+                            {cImg ? (
+                              <TouchableOpacity
+                                onPress={() => onOpenImage(cImg)}
+                                onLongPress={() =>
+                                  Alert.alert("Replace Current Photo?", "", [
+                                    { text: "Cancel", style: "cancel" },
+                                    {
+                                      text: "Replace",
+                                      onPress: () =>
+                                        handleClearTenantMeterPhoto(
+                                          idx,
+                                          sec.key,
+                                          line.currentImageKey,
+                                        ),
+                                    },
+                                  ])
+                                }
+                              >
+                                <View style={styles.thumbContainer}>
+                                  <Image
+                                    source={{ uri: cImg }}
+                                    style={styles.thumbLg}
+                                  />
+                                  {isUploading(cImgKey) && (
+                                    <View style={styles.uploadOverlay}>
+                                      <ActivityIndicator
+                                        size="small"
+                                        color="#fff"
+                                      />
+                                      <AppText
+                                        style={{
+                                          color: "#fff",
+                                          fontSize: 10,
+                                          marginTop: 4,
+                                        }}
+                                      >
+                                        Uploading...
+                                      </AppText>
+                                    </View>
+                                  )}
+                                </View>
+                              </TouchableOpacity>
+                            ) : (
+                              <CustomImagePicker
+                                imageUri={cImg}
+                                onImageSelected={(uri) =>
+                                  handleTenantMeterPhotoPicked(
+                                    idx,
+                                    sec.key,
+                                    line.currentImageKey,
+                                    uri,
+                                  )
+                                }
+                                label={`Tap to add ${line.name} current photo`}
+                              />
+                            )}
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
+                );
+              })}
+
+              {/* Power Factor (iTOC) Card */}
+              <View
+                style={{
+                  borderWidth: 1,
+                  borderColor: "#e2e8f0",
+                  borderRadius: radius.md,
+                  padding: spacing.sm,
+                  backgroundColor: "#f0fdfa",
+                }}
+              >
+                <AppText
+                  style={[
+                    styles.unitHeading,
+                    {
+                      fontSize: 14,
+                      color: "#0f766e",
+                      marginBottom: spacing.xs,
+                    },
+                  ]}
+                >
+                  Power Factor (iTOC)
+                </AppText>
+                <AppText
+                  style={[
+                    styles.muted,
+                    { fontSize: 12, marginBottom: spacing.sm },
+                  ]}
+                >
+                  Enter Power Factor values for Red, Yellow, and Blue lines for{" "}
+                  {tenantLabel}.
+                </AppText>
+
+                <Field
+                  label="Red Line Power Factor (R-)"
+                  placeholder="e.g. 0.99"
+                  value={tenant.redLinePowerFactor ?? ""}
+                  keyboardType="numeric"
+                  onChangeText={(val) =>
+                    handleUpdateTenantPowerFactor(idx, {
+                      redLinePowerFactor: val,
+                    })
+                  }
+                />
+                <Field
+                  label="Yellow Line Power Factor (Y-)"
+                  placeholder="e.g. 0.99"
+                  value={tenant.yellowLinePowerFactor ?? ""}
+                  keyboardType="numeric"
+                  onChangeText={(val) =>
+                    handleUpdateTenantPowerFactor(idx, {
+                      yellowLinePowerFactor: val,
+                    })
+                  }
+                />
+                <Field
+                  label="Blue Line Power Factor (B-)"
+                  placeholder="e.g. 1"
+                  value={tenant.blueLinePowerFactor ?? ""}
+                  keyboardType="numeric"
+                  onChangeText={(val) =>
+                    handleUpdateTenantPowerFactor(idx, {
+                      blueLinePowerFactor: val,
+                    })
+                  }
+                />
+              </View>
+            </Card>
+          );
+        })}
+      </View>
+    );
   };
 
   type CctvPhotoKey =
@@ -1737,6 +2742,8 @@ const FieldEntryForm: React.FC<{
                   </View>
                 )}
 
+                {renderAssignedTenantsSection()}
+
                 <View style={styles.stepNavRow}>
                   <Button
                     title="Save & Next: Smart Meter / CT Units →"
@@ -1845,6 +2852,7 @@ const FieldEntryForm: React.FC<{
       )}
 
       {renderUnitGroups(groups)}
+      {renderAssignedTenantsSection()}
       {site.rmsScope === RmsScope.CCTV && renderCctvInstallationImages()}
       {renderOtherSitePhotos()}
     </>

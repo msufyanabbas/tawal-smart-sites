@@ -13,6 +13,8 @@ import {
 import type { Response } from 'express';
 import { ReportsService } from './reports.service';
 import { RfpReportService } from './rfp/rfp-report.service';
+import { WordReportService } from './word-report.service';
+import { PdfReportService } from './pdf-report.service';
 import { ReportQueryDto } from './dto/report-query.dto';
 import { RfpReportQueryDto } from './dto/rfp-report-query.dto';
 import { BulkRfpReportDto } from './dto/bulk-rfp-report.dto';
@@ -28,6 +30,8 @@ export class ReportsController {
   constructor(
     private readonly reportsService: ReportsService,
     private readonly rfpReportService: RfpReportService,
+    private readonly wordReportService: WordReportService,
+    private readonly pdfReportService: PdfReportService,
   ) {}
 
   // Filterable JSON list (used by the report page preview table).
@@ -78,6 +82,39 @@ export class ReportsController {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     // Exposed so the browser client can read the server-chosen filename off
     // the response rather than reconstructing it.
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+    res.send(buffer);
+  }
+
+  // Per-site Word document checklist report. Streams a .docx formatted according
+  // to the RMS Site I&C Checklist template.
+  @Get('sites/:id/word')
+  @Roles(Role.ADMIN, Role.MANAGER)
+  @Header(
+    'Content-Type',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  )
+  async generateSiteWord(
+    @Param('id') id: string,
+    @Res({ passthrough: false }) res: Response,
+  ) {
+    const { buffer, filename } = await this.wordReportService.buildSiteWord(id);
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+    res.send(buffer);
+  }
+
+  // Per-site PDF document checklist report. Streams a .pdf formatted according
+  // to the RMS Site I&C Checklist template.
+  @Get('sites/:id/pdf')
+  @Roles(Role.ADMIN, Role.MANAGER)
+  @Header('Content-Type', 'application/pdf')
+  async generateSitePdf(
+    @Param('id') id: string,
+    @Res({ passthrough: false }) res: Response,
+  ) {
+    const { buffer, filename } = await this.pdfReportService.buildSitePdf(id);
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
     res.send(buffer);
   }
