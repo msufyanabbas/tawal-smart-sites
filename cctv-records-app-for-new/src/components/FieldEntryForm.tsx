@@ -21,11 +21,13 @@ import {
   MeterLineDetails,
   AssignedTenantOnSiteDetails,
   RmsScope,
+  Role,
   Site,
   SiteUnitsPayload,
   SimSwapPair,
   SimSwapTenant,
 } from "../types";
+import { useAuth } from "../contexts/AuthContext";
 import {
   buildFieldEntrySchema,
   getFirstZodError,
@@ -138,6 +140,7 @@ const FieldEntryForm: React.FC<{
   onUpdateSimSwapTenant?: (idx: number, patch: Partial<SimSwapTenant>) => void;
   onUpdateSimSwapMeterPhoto?: (uri: string) => void;
   onUpdateCtMainPhoto?: (uri: string) => void;
+  onUpdateSmartMeterMainPhoto?: (uri: string) => void;
   onGetLocation: () => void;
   locationBusy: boolean;
   onOpenImage: (uri: string) => void;
@@ -162,6 +165,7 @@ const FieldEntryForm: React.FC<{
   onUpdateSimSwapTenant,
   onUpdateSimSwapMeterPhoto,
   onUpdateCtMainPhoto,
+  onUpdateSmartMeterMainPhoto,
   onGetLocation,
   locationBusy,
   onOpenImage,
@@ -177,6 +181,8 @@ const FieldEntryForm: React.FC<{
   fieldErrors: propFieldErrors,
   setFieldErrors: propSetFieldErrors,
 }) => {
+  const { role } = useAuth();
+  const canSeeItoc = role === Role.ADMIN || role === Role.MANAGER;
   const groups = useMemo(() => relevantUnitGroups(site), [site]);
   const pairs = useMemo(() => values.simSwapPairs ?? [], [values.simSwapPairs]);
   const isSimSwap = site.rmsScope === RmsScope.SIM_SWAP;
@@ -212,6 +218,10 @@ const FieldEntryForm: React.FC<{
     if (!result.success) {
       const errs = getZodFieldErrors(result);
       setErrors(errs);
+      const first = getFirstZodError(result);
+      if (first) {
+        Alert.alert("Validation Error", first);
+      }
       const hasStep1Error = Object.keys(errs).some(
         (k) => k.startsWith("simSwapPairs") || k === "simSwapSiteType",
       );
@@ -279,6 +289,7 @@ const FieldEntryForm: React.FC<{
     // Top-level photo fields
     delete (out as any).simSwapCtMainPhoto;
     delete (out as any).simSwapMeterPhoto;
+    delete (out as any).smartMeterMainPhoto;
     // SIM swap pairs – remove image fields
     if (out.simSwapPairs) {
       out.simSwapPairs = out.simSwapPairs.map((p) => ({
@@ -511,6 +522,27 @@ const FieldEntryForm: React.FC<{
       onUpdateSimSwapMeterPhoto?.(uri);
       return { ...values, simSwapMeterPhoto: uri };
     });
+  };
+
+  /** Handle Smart Meter Main Photo selection with upload and loader */
+  const handleSmartMeterMainPhotoPicked = (uri: string) => {
+    clearFieldError("smartMeterMainPhoto");
+    withImageUpload("smartMeterMainPhoto", () => {
+      onUpdateSmartMeterMainPhoto?.(uri);
+      const next = { ...values, smartMeterMainPhoto: uri };
+      if (setUnitValues) setUnitValues(next);
+      return next;
+    });
+  };
+
+  const handleSmartMeterMainPhotoCleared = () => {
+    clearFieldError("smartMeterMainPhoto");
+    if (setUnitValues) {
+      setUnitValues((prev) => ({ ...prev, smartMeterMainPhoto: undefined }));
+    }
+    if (onUpdateSmartMeterMainPhoto) {
+      onUpdateSmartMeterMainPhoto("");
+    }
   };
 
   /** Handle Tenant CT Phase photo selection with upload and loader */
@@ -748,8 +780,9 @@ const FieldEntryForm: React.FC<{
                 Assigned Tenants On Site & Meter Details
               </AppText>
               <AppText style={styles.muted}>
-                Manage up to 4 tenants with Smart Meter, Multi Meter, ITOC
-                Voltage & Current readings and Power Factor.
+                {canSeeItoc
+                  ? "Manage up to 4 tenants with Smart Meter, Multi Meter, ITOC Voltage & Current readings and Power Factor."
+                  : "Manage up to 4 tenants with Smart Meter and Multi Meter Voltage & Current readings."}
               </AppText>
             </View>
             {assignedTenants.length < 4 && (
@@ -881,7 +914,7 @@ const FieldEntryForm: React.FC<{
                     >
                       <View
                         style={{
-                          width: 270,
+                          width: canSeeItoc ? 270 : 180,
                           backgroundColor: "#0f172a",
                           paddingVertical: 6,
                           alignItems: "center",
@@ -901,11 +934,11 @@ const FieldEntryForm: React.FC<{
                       </View>
                       <View
                         style={{
-                          width: 270,
+                          width: canSeeItoc ? 270 : 180,
                           backgroundColor: "#065f46",
                           paddingVertical: 6,
                           alignItems: "center",
-                          borderRightWidth: 1,
+                          borderRightWidth: canSeeItoc ? 1 : 0,
                           borderRightColor: "#047857",
                         }}
                       >
@@ -919,24 +952,26 @@ const FieldEntryForm: React.FC<{
                           Current
                         </AppText>
                       </View>
-                      <View
-                        style={{
-                          width: 90,
-                          backgroundColor: "#134e4a",
-                          paddingVertical: 6,
-                          alignItems: "center",
-                        }}
-                      >
-                        <AppText
+                      {canSeeItoc && (
+                        <View
                           style={{
-                            color: "#ffffff",
-                            fontWeight: "bold",
-                            fontSize: 12,
+                            width: 90,
+                            backgroundColor: "#134e4a",
+                            paddingVertical: 6,
+                            alignItems: "center",
                           }}
                         >
-                          Power Factor
-                        </AppText>
-                      </View>
+                          <AppText
+                            style={{
+                              color: "#ffffff",
+                              fontWeight: "bold",
+                              fontSize: 12,
+                            }}
+                          >
+                            Power Factor
+                          </AppText>
+                        </View>
+                      )}
                     </View>
                     {/* Header Row 2 */}
                     <View
@@ -946,7 +981,10 @@ const FieldEntryForm: React.FC<{
                         borderBottomColor: "#cbd5e1",
                       }}
                     >
-                      {["SM", "Multi Meter", "iTOC"].map((title, i) => (
+                      {(canSeeItoc
+                        ? ["SM", "Multi Meter", "iTOC"]
+                        : ["SM", "Multi Meter"]
+                      ).map((title, i) => (
                         <View
                           key={`vh-${i}`}
                           style={{
@@ -971,7 +1009,10 @@ const FieldEntryForm: React.FC<{
                           </AppText>
                         </View>
                       ))}
-                      {["SM", "Clamp Meter", "ITOC"].map((title, i) => (
+                      {(canSeeItoc
+                        ? ["SM", "Clamp Meter", "ITOC"]
+                        : ["SM", "Clamp Meter"]
+                      ).map((title, i, arr) => (
                         <View
                           key={`ch-${i}`}
                           style={{
@@ -980,7 +1021,8 @@ const FieldEntryForm: React.FC<{
                             paddingVertical: 5,
                             paddingHorizontal: 4,
                             alignItems: "center",
-                            borderRightWidth: 1,
+                            borderRightWidth:
+                              canSeeItoc || i < arr.length - 1 ? 1 : 0,
                             borderRightColor: "#cbd5e1",
                           }}
                         >
@@ -996,26 +1038,28 @@ const FieldEntryForm: React.FC<{
                           </AppText>
                         </View>
                       ))}
-                      <View
-                        style={{
-                          width: 90,
-                          backgroundColor: "#ccfbf1",
-                          paddingVertical: 5,
-                          paddingHorizontal: 4,
-                          alignItems: "center",
-                        }}
-                      >
-                        <AppText
+                      {canSeeItoc && (
+                        <View
                           style={{
-                            fontSize: 11,
-                            fontWeight: "600",
-                            color: "#0f766e",
-                            textAlign: "center",
+                            width: 90,
+                            backgroundColor: "#ccfbf1",
+                            paddingVertical: 5,
+                            paddingHorizontal: 4,
+                            alignItems: "center",
                           }}
                         >
-                          iTOC
-                        </AppText>
-                      </View>
+                          <AppText
+                            style={{
+                              fontSize: 11,
+                              fontWeight: "600",
+                              color: "#0f766e",
+                              textAlign: "center",
+                            }}
+                          >
+                            iTOC
+                          </AppText>
+                        </View>
+                      )}
                     </View>
                     {/* Data Row */}
                     <View style={{ flexDirection: "row" }}>
@@ -1030,11 +1074,15 @@ const FieldEntryForm: React.FC<{
                           y: mm.yellowLineVoltage,
                           b: mm.blueLineVoltage,
                         },
-                        {
-                          r: itoc.redLineVoltage,
-                          y: itoc.yellowLineVoltage,
-                          b: itoc.blueLineVoltage,
-                        },
+                        ...(canSeeItoc
+                          ? [
+                              {
+                                r: itoc.redLineVoltage,
+                                y: itoc.yellowLineVoltage,
+                                b: itoc.blueLineVoltage,
+                              },
+                            ]
+                          : []),
                         {
                           r: sm.redLineCurrent,
                           y: sm.yellowLineCurrent,
@@ -1045,29 +1093,33 @@ const FieldEntryForm: React.FC<{
                           y: mm.yellowLineCurrent,
                           b: mm.blueLineCurrent,
                         },
-                        {
-                          r: itoc.redLineCurrent,
-                          y: itoc.yellowLineCurrent,
-                          b: itoc.blueLineCurrent,
-                        },
-                        {
-                          r:
-                            tenant.redLinePowerFactor ??
-                            itoc.redLinePowerFactor,
-                          y:
-                            tenant.yellowLinePowerFactor ??
-                            itoc.yellowLinePowerFactor,
-                          b:
-                            tenant.blueLinePowerFactor ??
-                            itoc.blueLinePowerFactor,
-                        },
-                      ].map((cell, cIdx) => (
+                        ...(canSeeItoc
+                          ? [
+                              {
+                                r: itoc.redLineCurrent,
+                                y: itoc.yellowLineCurrent,
+                                b: itoc.blueLineCurrent,
+                              },
+                              {
+                                r:
+                                  tenant.redLinePowerFactor ??
+                                  itoc.redLinePowerFactor,
+                                y:
+                                  tenant.yellowLinePowerFactor ??
+                                  itoc.yellowLinePowerFactor,
+                                b:
+                                  tenant.blueLinePowerFactor ??
+                                  itoc.blueLinePowerFactor,
+                              },
+                            ]
+                          : []),
+                      ].map((cell, cIdx, arr) => (
                         <View
                           key={cIdx}
                           style={{
                             width: 90,
                             padding: 6,
-                            borderRightWidth: cIdx < 6 ? 1 : 0,
+                            borderRightWidth: cIdx < arr.length - 1 ? 1 : 0,
                             borderRightColor: "#cbd5e1",
                             backgroundColor:
                               cIdx % 2 === 0 ? "#ffffff" : "#f8fafc",
@@ -1104,8 +1156,10 @@ const FieldEntryForm: React.FC<{
                 </ScrollView>
               </View>
 
-              {/* 3 Meter Detail Sections: Smart Meter, Multi Meter, ITOC */}
-              {TENANT_METER_SECTIONS.map((sec) => {
+              {/* Meter Detail Sections: Smart Meter, Multi Meter (and ITOC if Admin/Manager) */}
+              {TENANT_METER_SECTIONS.filter(
+                (sec) => canSeeItoc || sec.key !== "itocDetails",
+              ).map((sec) => {
                 const sectionData = emptyMeterLineDetails(tenant[sec.key]);
                 return (
                   <View
@@ -1334,72 +1388,74 @@ const FieldEntryForm: React.FC<{
                 );
               })}
 
-              {/* Power Factor (iTOC) Card */}
-              <View
-                style={{
-                  borderWidth: 1,
-                  borderColor: "#e2e8f0",
-                  borderRadius: radius.md,
-                  padding: spacing.sm,
-                  backgroundColor: "#f0fdfa",
-                }}
-              >
-                <AppText
-                  style={[
-                    styles.unitHeading,
-                    {
-                      fontSize: 14,
-                      color: "#0f766e",
-                      marginBottom: spacing.xs,
-                    },
-                  ]}
+              {/* Power Factor (iTOC) Card - Admin / Manager only */}
+              {canSeeItoc && (
+                <View
+                  style={{
+                    borderWidth: 1,
+                    borderColor: "#e2e8f0",
+                    borderRadius: radius.md,
+                    padding: spacing.sm,
+                    backgroundColor: "#f0fdfa",
+                  }}
                 >
-                  Power Factor (iTOC)
-                </AppText>
-                <AppText
-                  style={[
-                    styles.muted,
-                    { fontSize: 12, marginBottom: spacing.sm },
-                  ]}
-                >
-                  Enter Power Factor values for Red, Yellow, and Blue lines for{" "}
-                  {tenantLabel}.
-                </AppText>
+                  <AppText
+                    style={[
+                      styles.unitHeading,
+                      {
+                        fontSize: 14,
+                        color: "#0f766e",
+                        marginBottom: spacing.xs,
+                      },
+                    ]}
+                  >
+                    Power Factor (iTOC)
+                  </AppText>
+                  <AppText
+                    style={[
+                      styles.muted,
+                      { fontSize: 12, marginBottom: spacing.sm },
+                    ]}
+                  >
+                    Enter Power Factor values for Red, Yellow, and Blue lines for{" "}
+                    {tenantLabel}.
+                  </AppText>
 
-                <Field
-                  label="Red Line Power Factor (R-)"
-                  placeholder="e.g. 0.99"
-                  value={tenant.redLinePowerFactor ?? ""}
-                  keyboardType="numeric"
-                  onChangeText={(val) =>
-                    handleUpdateTenantPowerFactor(idx, {
-                      redLinePowerFactor: val,
-                    })
-                  }
-                />
-                <Field
-                  label="Yellow Line Power Factor (Y-)"
-                  placeholder="e.g. 0.99"
-                  value={tenant.yellowLinePowerFactor ?? ""}
-                  keyboardType="numeric"
-                  onChangeText={(val) =>
-                    handleUpdateTenantPowerFactor(idx, {
-                      yellowLinePowerFactor: val,
-                    })
-                  }
-                />
-                <Field
-                  label="Blue Line Power Factor (B-)"
-                  placeholder="e.g. 1"
-                  value={tenant.blueLinePowerFactor ?? ""}
-                  keyboardType="numeric"
-                  onChangeText={(val) =>
-                    handleUpdateTenantPowerFactor(idx, {
-                      blueLinePowerFactor: val,
-                    })
-                  }
-                />
-              </View>
+                  <Field
+                    label="Red Line Power Factor (R-)"
+                    placeholder="e.g. 0.99"
+                    value={tenant.redLinePowerFactor ?? ""}
+                    keyboardType="numeric"
+                    onChangeText={(val) =>
+                      handleUpdateTenantPowerFactor(idx, {
+                        redLinePowerFactor: val,
+                      })
+                    }
+                  />
+                  <Field
+                    label="Yellow Line Power Factor (Y-)"
+                    placeholder="e.g. 0.99"
+                    value={tenant.yellowLinePowerFactor ?? ""}
+                    keyboardType="numeric"
+                    onChangeText={(val) =>
+                      handleUpdateTenantPowerFactor(idx, {
+                        yellowLinePowerFactor: val,
+                      })
+                    }
+                  />
+                  <Field
+                    label="Blue Line Power Factor (B-)"
+                    placeholder="e.g. 1"
+                    value={tenant.blueLinePowerFactor ?? ""}
+                    keyboardType="numeric"
+                    onChangeText={(val) =>
+                      handleUpdateTenantPowerFactor(idx, {
+                        blueLinePowerFactor: val,
+                      })
+                    }
+                  />
+                </View>
+              )}
             </Card>
           );
         })}
@@ -1869,6 +1925,78 @@ const FieldEntryForm: React.FC<{
           <AppText style={styles.cardTitle}>
             {g.label} ({g.count})
           </AppText>
+          {g.key === "smartMeterUnits" && (
+            <View
+              style={{
+                marginBottom: spacing.md,
+                paddingBottom: spacing.md,
+                borderBottomWidth: 1,
+                borderBottomColor: "#e2e8f0",
+              }}
+            >
+              <AppText style={styles.imgLabel}>
+                Upload smart meter main photo *
+              </AppText>
+              {values.smartMeterMainPhoto ? (
+                <TouchableOpacity
+                  onPress={() => onOpenImage(values.smartMeterMainPhoto!)}
+                  onLongPress={() =>
+                    Alert.alert("Replace smart meter main photo?", "", [
+                      { text: "Cancel", style: "cancel" },
+                      {
+                        text: "Replace",
+                        onPress: handleSmartMeterMainPhotoCleared,
+                      },
+                    ])
+                  }
+                >
+                  <View style={styles.thumbContainer}>
+                    <Image
+                      source={{ uri: values.smartMeterMainPhoto }}
+                      style={styles.thumbLg}
+                    />
+                    {isUploading("smartMeterMainPhoto") && (
+                      <View style={styles.uploadOverlay}>
+                        <ActivityIndicator size="small" color="#fff" />
+                        <AppText
+                          style={{ color: "#fff", fontSize: 10, marginTop: 4 }}
+                        >
+                          Saving…
+                        </AppText>
+                      </View>
+                    )}
+                  </View>
+                  <AppText style={[styles.thumbCaption, { textAlign: "left" }]}>
+                    Long-press to replace
+                  </AppText>
+                </TouchableOpacity>
+              ) : isUploading("smartMeterMainPhoto") ? (
+                <View style={styles.uploadingPlaceholder}>
+                  <ActivityIndicator size="small" color={colors.brand} />
+                  <AppText
+                    style={{ color: colors.brand, fontSize: 10, marginTop: 6 }}
+                  >
+                    Uploading smart meter main photo…
+                  </AppText>
+                </View>
+              ) : (
+                <CustomImagePicker
+                  imageUri={undefined}
+                  onImageSelected={(uri) =>
+                    handleSmartMeterMainPhotoPicked(uri)
+                  }
+                  label="Upload smart meter main photo"
+                />
+              )}
+              {!!errors.smartMeterMainPhoto && (
+                <AppText
+                  style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}
+                >
+                  {errors.smartMeterMainPhoto}
+                </AppText>
+              )}
+            </View>
+          )}
           {arr.map((u, idx) => (
             <View key={idx} style={styles.entryUnit}>
               <AppText style={styles.unitHeading}>

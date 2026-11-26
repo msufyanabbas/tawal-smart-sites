@@ -788,6 +788,17 @@ export const SubmittedDataView: React.FC<{ site: Site }> = ({ site }) => {
                   {g.label} ({g.units.length})
                 </h3>
                 <div className="space-y-4">
+                  {g.key === "smartMeterUnits" && site.smartMeterMainPhoto && (
+                    <div className="rounded-lg border border-slate-200 p-4">
+                      <p className="text-xs uppercase tracking-wide text-slate-500 mb-2 font-medium">
+                        Smart meter main photo
+                      </p>
+                      <ZoomableImage
+                        src={site.smartMeterMainPhoto}
+                        alt="Smart meter main photo"
+                      />
+                    </div>
+                  )}
                   {g.units.map((u, idx) => {
                     const hasAny =
                       !!u.serialNumber ||

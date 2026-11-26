@@ -138,6 +138,7 @@ export interface Site {
   simSwapCtMainPhoto?: string;
   // Single meter photo (shown once before tenant details)
   simSwapMeterPhoto?: string;
+  smartMeterMainPhoto?: string;
 
   // Technician-entered material counts (separate from admin-set top-level counts)
   materials?: SiteMaterialsPayload;
@@ -231,6 +232,7 @@ export interface SiteUnitsPayload {
   simSwapCtMainPhoto?: string;
   // Single meter photo (shown once before tenant details)
   simSwapMeterPhoto?: string;
+  smartMeterMainPhoto?: string;
   // CCTV Site Installation Images
   cctvNvrPhoto?: string;
   cctvNvrMainBoxPhoto?: string;

@@ -12,14 +12,22 @@ function ensureStorageDir() {
 }
 
 export function storeBase64Image(dataUrl: string): string {
-  ensureStorageDir();
-  const hash = crypto.createHash('sha256').update(dataUrl).digest('hex');
-  const fileName = `${hash}.b64`;
-  const filePath = path.join(STORAGE_DIR, fileName);
-  if (!fs.existsSync(filePath)) {
-    fs.writeFileSync(filePath, dataUrl, 'utf8');
+  try {
+    ensureStorageDir();
+    const hash = crypto.createHash('sha256').update(dataUrl).digest('hex');
+    const fileName = `${hash}.b64`;
+    const filePath = path.join(STORAGE_DIR, fileName);
+    if (!fs.existsSync(filePath)) {
+      fs.writeFileSync(filePath, dataUrl, 'utf8');
+    }
+    return `${REF_PREFIX}${fileName}`;
+  } catch (err) {
+    console.warn(
+      '[ImageStorage] Failed to store image to disk, keeping inline:',
+      err,
+    );
+    return dataUrl;
   }
-  return `${REF_PREFIX}${fileName}`;
 }
 
 export function resolveStoredImage(value?: string): string {
@@ -69,10 +77,16 @@ function walkAndTransformStrings(
  */
 export function externalizeLargeImages<T>(
   payload: T,
-  thresholdBytes = 100 * 1024,
+  thresholdBytes = 2048,
 ): T {
   return walkAndTransformStrings(payload, (str) => {
-    if (str.startsWith('data:image/') && str.length > thresholdBytes) {
+    if (
+      str.length > thresholdBytes &&
+      (str.startsWith('data:image/') ||
+        str.startsWith('data:application/') ||
+        str.startsWith('data:;base64') ||
+        str.startsWith('data:image;'))
+    ) {
       return storeBase64Image(str);
     }
     return str;

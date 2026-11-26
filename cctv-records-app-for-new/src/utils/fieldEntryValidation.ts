@@ -102,6 +102,19 @@ export function buildFieldEntrySchema(site: Site, groups: UnitGroupMeta[]) {
     });
   }
 
+  // ── Smart Meter Main Photo ────────────────────────────────────────────────
+  const hasSmartMeterGroup =
+    groups.some((g) => g.key === "smartMeterUnits") ||
+    site.hasSmartMeter ||
+    site.rmsScope === RmsScope.SMART_METER;
+
+  if (hasSmartMeterGroup) {
+    shape.smartMeterMainPhoto = z
+      .string({ required_error: "Upload smart meter main photo is required" })
+      .trim()
+      .min(1, "Upload smart meter main photo is required");
+  }
+
   // ── CCTV Installation Images ─────────────────────────────────────────────
   if (site.rmsScope === RmsScope.CCTV) {
     shape.cctvNvrPhoto = z

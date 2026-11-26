@@ -242,7 +242,11 @@ export const SiteDetailPage: React.FC = () => {
               >
                 Download Word
               </Button>
-              <Button variant="secondary" onClick={onDownloadPdf} loading={pdfBusy}>
+              <Button
+                variant="secondary"
+                onClick={onDownloadPdf}
+                loading={pdfBusy}
+              >
                 Download PDF
               </Button>
               <Button variant="secondary" onClick={() => setRfpOpen(true)}>

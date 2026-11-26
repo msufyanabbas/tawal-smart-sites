@@ -11,9 +11,11 @@ import {
   MeterLineDetails,
   AssignedTenantOnSiteDetails,
   RmsScope,
+  Role,
   Site,
   SiteUnitsPayload,
 } from "../types";
+import { useAuth } from "../contexts/AuthContext";
 
 import { colors, radius, spacing } from "../theme";
 import { styles } from "../utils/Styles";
@@ -291,6 +293,8 @@ const SubmittedDataView: React.FC<{
   site: Site;
   onOpenImage: (uri: string) => void;
 }> = ({ site, onOpenImage }) => {
+  const { role } = useAuth();
+  const canSeeItoc = role === Role.ADMIN || role === Role.MANAGER;
   const groups = relevantUnitGroups(site)
     .map((g) => ({
       ...g,
@@ -666,6 +670,31 @@ const SubmittedDataView: React.FC<{
             <AppText style={styles.cardTitle}>
               {g.label} ({g.units.length})
             </AppText>
+            {g.key === "smartMeterUnits" && !!site.smartMeterMainPhoto && (
+              <View
+                style={{
+                  marginBottom: spacing.md,
+                  paddingBottom: spacing.md,
+                  borderBottomWidth: 1,
+                  borderBottomColor: "#e2e8f0",
+                }}
+              >
+                <AppText style={styles.imgLabel}>
+                  Smart meter main photo
+                </AppText>
+                <TouchableOpacity
+                  onPress={() => onOpenImage(site.smartMeterMainPhoto!)}
+                >
+                  <Image
+                    source={{ uri: site.smartMeterMainPhoto }}
+                    style={styles.thumbLg}
+                  />
+                  <AppText style={[styles.thumbCaption, { textAlign: "left" }]}>
+                    Tap to view
+                  </AppText>
+                </TouchableOpacity>
+              </View>
+            )}
             {g.units.map((u, idx) => {
               const hasAny =
                 !!u.serialNumber ||
@@ -803,7 +832,7 @@ const SubmittedDataView: React.FC<{
                       >
                         <View
                           style={{
-                            width: 270,
+                            width: canSeeItoc ? 270 : 180,
                             backgroundColor: "#0f172a",
                             paddingVertical: 6,
                             alignItems: "center",
@@ -823,11 +852,11 @@ const SubmittedDataView: React.FC<{
                         </View>
                         <View
                           style={{
-                            width: 270,
+                            width: canSeeItoc ? 270 : 180,
                             backgroundColor: "#065f46",
                             paddingVertical: 6,
                             alignItems: "center",
-                            borderRightWidth: 1,
+                            borderRightWidth: canSeeItoc ? 1 : 0,
                             borderRightColor: "#047857",
                           }}
                         >
@@ -841,24 +870,26 @@ const SubmittedDataView: React.FC<{
                             Current
                           </AppText>
                         </View>
-                        <View
-                          style={{
-                            width: 90,
-                            backgroundColor: "#134e4a",
-                            paddingVertical: 6,
-                            alignItems: "center",
-                          }}
-                        >
-                          <AppText
+                        {canSeeItoc && (
+                          <View
                             style={{
-                              color: "#ffffff",
-                              fontWeight: "bold",
-                              fontSize: 12,
+                              width: 90,
+                              backgroundColor: "#134e4a",
+                              paddingVertical: 6,
+                              alignItems: "center",
                             }}
                           >
-                            Power Factor
-                          </AppText>
-                        </View>
+                            <AppText
+                              style={{
+                                color: "#ffffff",
+                                fontWeight: "bold",
+                                fontSize: 12,
+                              }}
+                            >
+                              Power Factor
+                            </AppText>
+                          </View>
+                        )}
                       </View>
                       {/* Header Row 2 */}
                       <View
@@ -868,7 +899,10 @@ const SubmittedDataView: React.FC<{
                           borderBottomColor: "#cbd5e1",
                         }}
                       >
-                        {["SM", "Multi Meter", "iTOC"].map((title, i) => (
+                        {(canSeeItoc
+                          ? ["SM", "Multi Meter", "iTOC"]
+                          : ["SM", "Multi Meter"]
+                        ).map((title, i) => (
                           <View
                             key={`vsh-${i}`}
                             style={{
@@ -893,7 +927,10 @@ const SubmittedDataView: React.FC<{
                             </AppText>
                           </View>
                         ))}
-                        {["SM", "Clamp Meter", "ITOC"].map((title, i) => (
+                        {(canSeeItoc
+                          ? ["SM", "Clamp Meter", "ITOC"]
+                          : ["SM", "Clamp Meter"]
+                        ).map((title, i, arr) => (
                           <View
                             key={`csh-${i}`}
                             style={{
@@ -902,7 +939,8 @@ const SubmittedDataView: React.FC<{
                               paddingVertical: 5,
                               paddingHorizontal: 4,
                               alignItems: "center",
-                              borderRightWidth: 1,
+                              borderRightWidth:
+                                canSeeItoc || i < arr.length - 1 ? 1 : 0,
                               borderRightColor: "#cbd5e1",
                             }}
                           >
@@ -918,26 +956,28 @@ const SubmittedDataView: React.FC<{
                             </AppText>
                           </View>
                         ))}
-                        <View
-                          style={{
-                            width: 90,
-                            backgroundColor: "#ccfbf1",
-                            paddingVertical: 5,
-                            paddingHorizontal: 4,
-                            alignItems: "center",
-                          }}
-                        >
-                          <AppText
+                        {canSeeItoc && (
+                          <View
                             style={{
-                              fontSize: 11,
-                              fontWeight: "600",
-                              color: "#0f766e",
-                              textAlign: "center",
+                              width: 90,
+                              backgroundColor: "#ccfbf1",
+                              paddingVertical: 5,
+                              paddingHorizontal: 4,
+                              alignItems: "center",
                             }}
                           >
-                            iTOC
-                          </AppText>
-                        </View>
+                            <AppText
+                              style={{
+                                fontSize: 11,
+                                fontWeight: "600",
+                                color: "#0f766e",
+                                textAlign: "center",
+                              }}
+                            >
+                              iTOC
+                            </AppText>
+                          </View>
+                        )}
                       </View>
                       {/* Data Row */}
                       <View style={{ flexDirection: "row" }}>
@@ -952,11 +992,15 @@ const SubmittedDataView: React.FC<{
                             y: mm.yellowLineVoltage,
                             b: mm.blueLineVoltage,
                           },
-                          {
-                            r: itoc.redLineVoltage,
-                            y: itoc.yellowLineVoltage,
-                            b: itoc.blueLineVoltage,
-                          },
+                          ...(canSeeItoc
+                            ? [
+                                {
+                                  r: itoc.redLineVoltage,
+                                  y: itoc.yellowLineVoltage,
+                                  b: itoc.blueLineVoltage,
+                                },
+                              ]
+                            : []),
                           {
                             r: sm.redLineCurrent,
                             y: sm.yellowLineCurrent,
@@ -967,29 +1011,33 @@ const SubmittedDataView: React.FC<{
                             y: mm.yellowLineCurrent,
                             b: mm.blueLineCurrent,
                           },
-                          {
-                            r: itoc.redLineCurrent,
-                            y: itoc.yellowLineCurrent,
-                            b: itoc.blueLineCurrent,
-                          },
-                          {
-                            r:
-                              tenant.redLinePowerFactor ??
-                              itoc.redLinePowerFactor,
-                            y:
-                              tenant.yellowLinePowerFactor ??
-                              itoc.yellowLinePowerFactor,
-                            b:
-                              tenant.blueLinePowerFactor ??
-                              itoc.blueLinePowerFactor,
-                          },
-                        ].map((cell, cIdx) => (
+                          ...(canSeeItoc
+                            ? [
+                                {
+                                  r: itoc.redLineCurrent,
+                                  y: itoc.yellowLineCurrent,
+                                  b: itoc.blueLineCurrent,
+                                },
+                                {
+                                  r:
+                                    tenant.redLinePowerFactor ??
+                                    itoc.redLinePowerFactor,
+                                  y:
+                                    tenant.yellowLinePowerFactor ??
+                                    itoc.yellowLinePowerFactor,
+                                  b:
+                                    tenant.blueLinePowerFactor ??
+                                    itoc.blueLinePowerFactor,
+                                },
+                              ]
+                            : []),
+                        ].map((cell, cIdx, arr) => (
                           <View
                             key={cIdx}
                             style={{
                               width: 90,
                               padding: 6,
-                              borderRightWidth: cIdx < 6 ? 1 : 0,
+                              borderRightWidth: cIdx < arr.length - 1 ? 1 : 0,
                               borderRightColor: "#cbd5e1",
                               backgroundColor:
                                 cIdx % 2 === 0 ? "#ffffff" : "#f8fafc",
@@ -1035,8 +1083,10 @@ const SubmittedDataView: React.FC<{
                   </ScrollView>
                 </View>
 
-                {/* 3 Meter Detail Sections */}
-                {SUBMITTED_METER_SECTIONS.map((sec) => {
+                {/* Meter Detail Sections (Smart Meter, Multi Meter, and ITOC if Admin/Manager) */}
+                {SUBMITTED_METER_SECTIONS.filter(
+                  (sec) => canSeeItoc || sec.key !== "itocDetails",
+                ).map((sec) => {
                   const sectionData = emptyMeterLineDetails(tenant[sec.key]);
                   return (
                     <View
@@ -1156,45 +1206,47 @@ const SubmittedDataView: React.FC<{
                   );
                 })}
 
-                {/* Power Factor (iTOC) */}
-                <View
-                  style={{
-                    backgroundColor: "#f0fdfa",
-                    borderRadius: radius.sm,
-                    borderWidth: 1,
-                    borderColor: "#ccfbf1",
-                    padding: spacing.sm,
-                  }}
-                >
-                  <AppText
+                {/* Power Factor (iTOC) - Admin / Manager only */}
+                {canSeeItoc && (
+                  <View
                     style={{
-                      fontWeight: "bold",
-                      color: "#0f766e",
-                      fontSize: 13,
-                      marginBottom: spacing.xs,
+                      backgroundColor: "#f0fdfa",
+                      borderRadius: radius.sm,
+                      borderWidth: 1,
+                      borderColor: "#ccfbf1",
+                      padding: spacing.sm,
                     }}
                   >
-                    Power Factor (iTOC)
-                  </AppText>
-                  <View style={styles.dataRow}>
-                    <AppText style={styles.dataKey}>Red Line (R-)</AppText>
-                    <AppText style={styles.dataVal}>
-                      {tenant.redLinePowerFactor || "—"}
+                    <AppText
+                      style={{
+                        fontWeight: "bold",
+                        color: "#0f766e",
+                        fontSize: 13,
+                        marginBottom: spacing.xs,
+                      }}
+                    >
+                      Power Factor (iTOC)
                     </AppText>
+                    <View style={styles.dataRow}>
+                      <AppText style={styles.dataKey}>Red Line (R-)</AppText>
+                      <AppText style={styles.dataVal}>
+                        {tenant.redLinePowerFactor || "—"}
+                      </AppText>
+                    </View>
+                    <View style={styles.dataRow}>
+                      <AppText style={styles.dataKey}>Yellow Line (Y-)</AppText>
+                      <AppText style={styles.dataVal}>
+                        {tenant.yellowLinePowerFactor || "—"}
+                      </AppText>
+                    </View>
+                    <View style={styles.dataRow}>
+                      <AppText style={styles.dataKey}>Blue Line (B-)</AppText>
+                      <AppText style={styles.dataVal}>
+                        {tenant.blueLinePowerFactor || "—"}
+                      </AppText>
+                    </View>
                   </View>
-                  <View style={styles.dataRow}>
-                    <AppText style={styles.dataKey}>Yellow Line (Y-)</AppText>
-                    <AppText style={styles.dataVal}>
-                      {tenant.yellowLinePowerFactor || "—"}
-                    </AppText>
-                  </View>
-                  <View style={styles.dataRow}>
-                    <AppText style={styles.dataKey}>Blue Line (B-)</AppText>
-                    <AppText style={styles.dataVal}>
-                      {tenant.blueLinePowerFactor || "—"}
-                    </AppText>
-                  </View>
-                </View>
+                )}
               </View>
             );
           })}

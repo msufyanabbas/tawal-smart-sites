@@ -346,6 +346,7 @@ export class SiteService {
       'simSwapPairs.oldSerialImage': 0,
       simSwapCtMainPhoto: 0,
       simSwapMeterPhoto: 0,
+      smartMeterMainPhoto: 0,
       'simSwapTenants.meterPhoto': 0,
       'simSwapTenants.ctPhasePhotos': 0,
       'simSwapTenants.smartMeterDetails.redLineVoltageImage': 0,
@@ -575,7 +576,7 @@ export class SiteService {
     const doc = await this.assertTechnicianCanWrite(id, actor);
     this.applyUnitArrays(doc, dto);
     await doc.save();
-    return this.serialize(doc);
+    return this.serialize(doc, false);
   }
 
   async submit(id: string, dto: SubmitSiteDto, actor: CurrentUserPayload) {
@@ -586,7 +587,7 @@ export class SiteService {
     this.applyUnitArrays(doc, dto);
     doc.status.completed = { done: true, at: new Date() } as any;
     await doc.save();
-    return this.serialize(doc);
+    return this.serialize(doc, false);
   }
 
   async review(id: string, actor: CurrentUserPayload, remarks?: string) {
@@ -652,6 +653,7 @@ export class SiteService {
       'assignedTenantsOnSIteDetails',
       'simSwapCtMainPhoto',
       'simSwapMeterPhoto',
+      'smartMeterMainPhoto',
       'cctvNvrPhoto',
       'cctvNvrMainBoxPhoto',
       'cctvCameraPhoto',
@@ -673,7 +675,7 @@ export class SiteService {
     ];
     for (const k of keys) {
       if (dto[k] !== undefined) {
-        (doc as any)[k] = externalizeLargeImages(dto[k], 60 * 1024);
+        (doc as any)[k] = externalizeLargeImages(dto[k], 2048);
         doc.markModified(k);
       } else if ((doc as any)[k] !== undefined) {
         // Also externalize any large images already stored inline on doc
@@ -681,7 +683,7 @@ export class SiteService {
           typeof (doc as any)[k]?.toObject === 'function'
             ? (doc as any)[k].toObject()
             : (doc as any)[k],
-          60 * 1024,
+          2048,
         );
         (doc as any)[k] = cleaned;
         doc.markModified(k);
@@ -691,7 +693,7 @@ export class SiteService {
     if (Array.isArray(dto.simSwapTenants)) {
       const boundedTenants = externalizeLargeImages(
         dto.simSwapTenants.slice(0, 4),
-        60 * 1024,
+        2048,
       );
       (doc as any).simSwapTenants = boundedTenants;
       doc.markModified('simSwapTenants');
@@ -732,7 +734,7 @@ export class SiteService {
   }
 
   // Normalize ObjectIds and timestamps so the client gets stable shapes.
-  serialize(doc: any) {
+  serialize(doc: any, hydrate = true) {
     const obj: any =
       typeof doc?.toObject === 'function'
         ? doc.toObject({ versionKey: false })
@@ -749,7 +751,7 @@ export class SiteService {
     if (obj.status?.reviewed?.reviewedBy) {
       obj.status.reviewed.reviewedBy = String(obj.status.reviewed.reviewedBy);
     }
-    return hydrateExternalizedImages(obj);
+    return hydrate ? hydrateExternalizedImages(obj) : obj;
   }
 
   // Public endpoint helper: returns concise sites details with non-empty tagsByItemCode and serialsByItemCode.

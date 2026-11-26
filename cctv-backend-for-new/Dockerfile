@@ -36,6 +36,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 # Bring in the compiled output from the build stage.
 COPY --from=builder /app/dist ./dist
 
+# Create uploads directory with correct ownership for node user
+RUN mkdir -p /app/uploads/site-images && chown -R node:node /app/uploads
+
 # Run as the unprivileged "node" user that the official image ships with.
 USER node
 

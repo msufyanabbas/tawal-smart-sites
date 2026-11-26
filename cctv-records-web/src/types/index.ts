@@ -139,6 +139,7 @@ export interface Site {
   assignedTenantsOnSIteDetails?: AssignedTenantOnSiteDetails[];
   simSwapCtMainPhoto?: string;
   simSwapMeterPhoto?: string;
+  smartMeterMainPhoto?: string;
 
   status: SiteStatus;
 
@@ -243,6 +244,7 @@ export interface SiteUnitsPayload {
   assignedTenantsOnSIteDetails?: AssignedTenantOnSiteDetails[];
   simSwapCtMainPhoto?: string;
   simSwapMeterPhoto?: string;
+  smartMeterMainPhoto?: string;
   // CCTV Site Installation Images
   cctvNvrPhoto?: string;
   cctvNvrMainBoxPhoto?: string;

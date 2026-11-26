@@ -414,6 +414,7 @@ const SiteDetailScreen: React.FC = () => {
         seeded.cctvHardDiskPhoto =
           seeded.cctvHardDiskPhotos[0] ?? res.data.cctvHardDiskPhoto ?? "";
         seeded.otherSitePhotos = res.data.otherSitePhotos ?? [];
+        seeded.smartMeterMainPhoto = res.data.smartMeterMainPhoto ?? "";
         // Seed counts
         seeded.numberOfRms = res.data.numberOfRms ?? 0;
         seeded.numberOfExpanders = res.data.numberOfExpanders ?? 0;
@@ -612,6 +613,16 @@ const SiteDetailScreen: React.FC = () => {
     setUnitValues((prev) => ({ ...prev, simSwapMeterPhoto: uri }));
   };
 
+  const updateSmartMeterMainPhoto = (uri: string) => {
+    setUnitValues((prev) => ({ ...prev, smartMeterMainPhoto: uri }));
+    setFieldErrors((prev) => {
+      if (!prev["smartMeterMainPhoto"]) return prev;
+      const next = { ...prev };
+      delete next["smartMeterMainPhoto"];
+      return next;
+    });
+  };
+
   const handleGetLocation = async () => {
     setLocationBusy(true);
     try {
@@ -778,6 +789,8 @@ const SiteDetailScreen: React.FC = () => {
     if (!result.success) {
       const errors = getZodFieldErrors(result);
       setFieldErrors(errors);
+      const first = getFirstZodError(result);
+      if (first) Alert.alert("Validation Error", first);
       return;
     }
     setFieldErrors({});
@@ -792,7 +805,7 @@ const SiteDetailScreen: React.FC = () => {
           const res = await submitSite(site._id, unitValues);
           setActionBusy(false);
           if (res.success && res.data) {
-            setSite(res.data);
+            setSite((prev) => (prev ? { ...prev, ...unitValues, ...res.data } : res.data!));
             Alert.alert("Submitted", "The site is now pending review.");
           } else Alert.alert("Error", formatErrorMessage(res.message));
         },
@@ -1034,6 +1047,7 @@ const SiteDetailScreen: React.FC = () => {
             smartLockOptions={smartLockOptions}
             setUnitValues={setUnitValues}
             onUploadImage={uploadImageDraft}
+            onUpdateSmartMeterMainPhoto={updateSmartMeterMainPhoto}
           />
         )}
         {/* Read-only submitted data */}

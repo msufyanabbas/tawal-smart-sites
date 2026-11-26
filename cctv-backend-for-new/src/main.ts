@@ -10,13 +10,13 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 dotenv.config();
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
 
-  // Allow up to 100 MB to accommodate large multi-image site submissions
+  // Allow up to 300 MB to accommodate large multi-image site submissions
   // (base64-encoded photos sent as JSON). Nginx is set to 200 MB so it never
   // rejects before this limit is reached.
-  app.use(bodyParser.json({ limit: '100mb' }));
-  app.use(bodyParser.urlencoded({ limit: '100mb', extended: true }));
+  app.use(bodyParser.json({ limit: '300mb' }));
+  app.use(bodyParser.urlencoded({ limit: '300mb', extended: true }));
   // Enable CORS for everyone and expose download headers
   app.enableCors({
     origin: true,
@@ -42,6 +42,8 @@ async function bootstrap() {
   const port = process.env.PORT || 3000;
   // Listen on all network interfaces (IPv4 0.0.0.0) so devices on the local network can connect
   await app.listen(port, '0.0.0.0');
-  console.log(`Backend server is running on http://0.0.0.0:${port} (LAN accessible at http://192.168.1.196:${port})`);
+  console.log(
+    `Backend server is running on http://0.0.0.0:${port} (LAN accessible at http://192.168.1.196:${port})`,
+  );
 }
 bootstrap();

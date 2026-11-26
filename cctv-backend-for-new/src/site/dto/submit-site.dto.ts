@@ -232,6 +232,10 @@ export class SubmitSiteDto {
 
   @IsOptional()
   @IsString()
+  smartMeterMainPhoto?: string;
+
+  @IsOptional()
+  @IsString()
   cctvNvrPhoto?: string;
 
   @IsOptional()

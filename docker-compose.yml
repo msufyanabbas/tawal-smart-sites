@@ -27,6 +27,8 @@ services:
     # via the `backend` hostname. Uncomment to expose for local debugging:
     # ports:
     #   - "3000:3000"
+    volumes:
+      - backend-uploads:/app/uploads
     networks:
       - tawal-net
     healthcheck:
@@ -67,3 +69,7 @@ networks:
   tawal-net:
     driver: bridge
     name: tawal-net
+
+volumes:
+  backend-uploads:
+    name: tawal-backend-uploads

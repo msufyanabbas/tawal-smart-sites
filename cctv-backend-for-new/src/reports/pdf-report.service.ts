@@ -502,6 +502,7 @@ export class PdfReportService {
       site.cctvFullSitePhoto;
 
     const smPhoto =
+      site.smartMeterMainPhoto ||
       site.smartMeterUnits?.[0]?.serialImage ||
       site.simSwapMeterPhoto ||
       site.simSwapTenants?.[0]?.meterPhoto;

@@ -293,6 +293,7 @@ export class Site {
   @Prop({ type: Number, default: null }) simSwapLongitude?: number | null;
   @Prop({ type: String, default: '' }) simSwapCtMainPhoto?: string;
   @Prop({ type: String, default: '' }) simSwapMeterPhoto?: string;
+  @Prop({ type: String, default: '' }) smartMeterMainPhoto?: string;
   @Prop({
     type: [
       {
