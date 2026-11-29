@@ -294,9 +294,10 @@ const SiteDetailScreen: React.FC = () => {
   const { siteId } = route.params;
   const { role, user } = useAuth();
 
-  const isAdmin = role === Role.ADMIN;
-  const isManager = role === Role.MANAGER;
-  const isTech = role === Role.TECHNICIAN;
+  const normalizedRole = role ? String(role).toLowerCase() : "";
+  const isAdmin = normalizedRole === Role.ADMIN;
+  const isManager = normalizedRole === Role.MANAGER;
+  const isTech = !normalizedRole || normalizedRole === Role.TECHNICIAN;
 
   const [site, setSite] = useState<Site | null>(null);
   const [loading, setLoading] = useState(true);
@@ -830,9 +831,9 @@ const SiteDetailScreen: React.FC = () => {
   // Editing site identity/counts is admin-only; managers still assign + review.
   const canEdit = isAdmin;
   // RFP and Word/PDF report generation matches the backend guard on /reports/*:
-  // admins and managers only.
-  const canGenerateRfp = isAdmin || isManager;
-  const canDownloadReports = isAdmin || isManager;
+  // admins and managers only; never shown to technicians.
+  const canGenerateRfp = (isAdmin || isManager) && !isTech;
+  const canDownloadReports = (isAdmin || isManager) && !isTech;
   const showEntry =
     isTech && site.status?.processing?.done && !site.status?.completed?.done;
   const showSubmitted =

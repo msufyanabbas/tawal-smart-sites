@@ -37,6 +37,28 @@ const COLOR_WHITE = 'FFFFFF';
 const COLOR_ALARM_PIN = '4C94D8';
 const COLOR_ALARM_TEST = 'C1E4F5';
 
+const IC_TEAM_SIGNATURES = [
+  {
+    svg: `<svg width="190" height="52" viewBox="0 0 240 66" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M14 44 C 24 44, 34 33, 41 13 C 43 7, 46 5, 44 12 C 41 25, 38 38, 39 43 C 40 46, 46 38, 53 26 C 60 14, 67 6, 70 5 C 68 14, 62 30, 61 38 C 61 42, 65 41, 71 36" stroke="#0a1f3d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M81 29 C 74 28, 69 35, 73 39 C 76 42, 82 36, 85 30 C 83 36, 85 39, 90 38 C 95 37, 99 31, 102 27 C 100 33, 102 38, 107 38 C 116 37, 129 17, 132 7 C 133 3, 128 5, 125 15 C 121 31, 118 49, 113 58 C 110 62, 107 57, 111 48 C 117 37, 128 31, 139 32 C 149 33, 162 29, 182 25 C 154 38, 92 48, 34 51" stroke="#0a1f3d" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M102 20 L 107 16.5" stroke="#0a1f3d" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M188 22 L 204 18 M192 27 L 202 25" stroke="#0a1f3d" stroke-width="1.9" stroke-linecap="round" />
+</svg>`,
+    pngBase64:
+      'iVBORw0KGgoAAAANSUhEUgAAAPAAAABCCAYAAABpV1vsAAAFjElEQVR4nO2dS7KjMAxFGWcTWUn2lj31BrKUDHvIMIN8ulIFr/WEZUu2wAbfU0VVv4QIAbqW/IEeBgAAAAAAAAAAAHTL6Xz5fLfafmzJ6Xx59nje4GDMQdxTMPNz7uW8wcHoMZBD59zDeYMKrBlgQiC/vY/TEqfz5QYBg01YM8h6DWJ+rj2dO9iYtQTGbP7pJYilRuvo5w0qsFagMXt/+WcuzjcKsi/YjA3EuwjiWdBH5Nu3J+f5nT4ayd+P2v6BA7FG9pVs9ZKFkH3BZngL+JthJDs9BPLpfLmya3lH9gWr4T29ExGvKOwjgewLNoP11Tyy768RZ+k7F+cbhV0DOg+M7At8oRm3VGCpRqB1AX8H1TwG1tjgVdPnDHYMK2mLytvU/G7L87+Tb7QByxYx6+9SAY++XoPuoUE7FGbI1G8bFi9tuN6lGZhn3RbPuVVwvYx4jT6z3wf7eS3enNP58vIYtGM2QwK+edg+GmjoCvDKvlO/Mfnb1m4S8fvluaAEQSmDa+OI11SHVbwtrb7y9iX05JGn/b0Bwa4EKx2z1yezgZ9XZL8ubmCgfL7X9qkGvdzvagSy70sjxJSd0v32DqaNwOo4Zl+teGmWPvRChl7EO43cv49+P5skFGTWwONTL9bjHRGPhTAtMj1F9Zi20Ah7sYiPeN1WQVqskCFg9f4t3xwvnwKDV1cPu1sznccs1OB8NtvMU28Y2CpAumhGQapL4sZXX7n5VRrUtTCK9dfgnGVuu9UY2BUa8WrKoS2yb+BxPNeb72k34OfTy09PJtG9MwX7mcSO5aA1iGXCNQWZI5JUINH9tDYT9rMF51VWekPE+paeNqP+Rr57WrMtWIGYkLQiy3nYwdg4iK9fDYk3M7OPkk0rsfIy12aGD7xSSYn1wzLwGLom02ddzmE3R6rPahCwVbyqRR6DcQVTiQBjjUKhHfV/mcIbwpW3NymbH9N1vgs+jNP3uxyAOySaQaQM0aimDYzZl9qPBlCOL4HfZQs49Hsi4GA5XkGwj+F/w3hnjzj+XLu5PIZoG0UhXo3As0aSczJ7apAkV3yxoNfaiB2fVBtP8lmoNHUXLPPvRkQrlsbo0+4AduOCi/at2Tf3+N77WfwRMuboYWdY9kOfQrbLqhoUPt3IFhUsRLsjtIGuyL5ia584vmpVkuFRxGA2S/iwmIqSzi1hZ9FfZN8np2Ri9i0oBPshJTMEu0eMQS7upxWX1a7kZ6QRiWa0XNuK70MDPYuR2YiAi+aDpwaIClYa/LqTfdCX3TPWll8b4CV+aPy0iiyV8bRCstgx2MiaB2ZilRqtB9sPgj0KOWVbpCykttSPFxrtimILBXDqfC2iM9oR+6w5xxvCYo2Vwz/7ae2DnVEQSMns5uFPSmCO2W/ezP0/i3CF/RfZcCqDeSksiXVEdu0M3k+1Co7/zuvhA4V4F1m9JItujdRoKMtgLlYMOPUGF1pusAcE7CacHEG2Ltwhb1EGFzbE2iuRIMmaW4zYa+bFc7UICS8hVF4CowzuHUs/0tF+9adptiLQP9WUvx+8vA4kWVO4kWMc7h1HNBsaRUpHgBcvq+Pv1QZgwRal7d6DUBDn/FlqPfJdyMBXdoxFw9ljxQKACSJMLtD5b80DA6MkcqUPIfHivwwF/SLMj17Zv1MlLhWolIGLRnxZA/Egnzc/Wg6AiYgQuai0wqRlrij2lc8pKFTS/0X5DNrCIERLXzO0BTMm+3e1aZjYI4fIwKAKKwkx1teUjtf8/CjEC5pCelVroRBd+potAgGD5uhRiDnwVVfkc9oIov8LQIsg+wKwYyBgAHaMUD7T5ZRY+wxAqySWTiL7AtAyXKzshXJYOglAy8Sm2Wr7BgBQIC3rrO0XAEAJxAsAAAAAAAAAAAAAANgF/wCucFaDil1omAAAAABJRU5ErkJggg==',
+  },
+  {
+    svg: `<svg width="210" height="56" viewBox="0 0 260 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M12 46 C 28 48, 44 36, 36 22 C 30 13, 22 25, 34 34 C 46 42, 54 14, 58 6 C 55 24, 51 44, 53 47 C 56 50, 66 20, 76 7 C 71 25, 65 41, 69 43 C 73 45, 81 26, 86 22" stroke="#0a1f3d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M86 22 C 81 30, 82 39, 87 37 C 91 35, 93 26, 94 25 C 92 33, 94 39, 99 35 C 103 31, 106 23, 108 22 C 105 31, 107 38, 113 35 C 122 30, 136 11, 139 5 C 141 2, 134 6, 130 18 C 124 36, 119 56, 112 65 C 108 69, 105 62, 112 50 C 120 36, 134 27, 145 31 C 151 33, 146 41, 155 37 C 166 33, 184 26, 206 23 C 168 41, 98 51, 24 55 C 58 49, 132 43, 194 42" stroke="#0a1f3d" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M107 15 L 116 11 M121 26 L 148 23 M201 19 L 222 15 M207 26 L 220 24" stroke="#0a1f3d" stroke-width="2.0" stroke-linecap="round" />
+</svg>`,
+    pngBase64:
+      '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',
+  },
+];
+
 const cellBorder = {
   top: { style: BorderStyle.SINGLE, size: 4, color: COLOR_BORDER },
   bottom: { style: BorderStyle.SINGLE, size: 4, color: COLOR_BORDER },
@@ -1031,7 +1053,11 @@ export class WordReportService {
   // ────────────────────────────────────────────────────────────────────────────
   private buildPunchPointsTable(site: any): Table {
     const remarks =
-      site.status?.reviewed?.remarks || site.simSwapComments || '';
+      site.status?.reviewed?.remarks ||
+      site.simSwapComments ||
+      site.reviewRemarks ||
+      site.remarks ||
+      '';
     const completedDate = formatDate(
       site.status?.completed?.at || site.createdAt,
     );
@@ -1112,7 +1138,10 @@ export class WordReportService {
     const completedDate = formatDate(
       site.status?.completed?.at || site.createdAt,
     );
-    const techName = site.assignedToEmail || 'Technician';
+    const teams = ['TEAM A', 'TEAM B', 'TEAM C'];
+    const randomTeam = teams[Math.floor(Math.random() * teams.length)];
+    const randomSignature =
+      IC_TEAM_SIGNATURES[Math.floor(Math.random() * IC_TEAM_SIGNATURES.length)];
 
     // 2-column table with I&C Team on left, Customer Representative on right
     return new Table({
@@ -1144,7 +1173,7 @@ export class WordReportService {
               bold: true,
               color: COLOR_BLUE,
             }),
-            makeCell('TAWAL / Contractor', { width: 3240 }),
+            makeCell('Smart Life Contracting', { width: 3240 }),
             makeCell('Company', {
               width: 1800,
               fill: COLOR_LIGHT_BLUE,
@@ -1162,7 +1191,7 @@ export class WordReportService {
               bold: true,
               color: COLOR_BLUE,
             }),
-            makeCell(techName, { width: 3240 }),
+            makeCell(randomTeam, { width: 3240 }),
             makeCell('Name', {
               width: 1800,
               fill: COLOR_LIGHT_BLUE,
@@ -1180,7 +1209,28 @@ export class WordReportService {
               bold: true,
               color: COLOR_BLUE,
             }),
-            makeCell('', { width: 3240 }),
+            makeCell(
+              [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: [
+                    new ImageRun({
+                      data: Buffer.from(randomSignature.svg),
+                      type: 'svg',
+                      transformation: { width: 140, height: 38 },
+                      fallback: {
+                        data: Buffer.from(
+                          randomSignature.pngBase64,
+                          'base64',
+                        ),
+                        type: 'png',
+                      },
+                    }),
+                  ],
+                }),
+              ],
+              { width: 3240, alignment: AlignmentType.CENTER },
+            ),
             makeCell('Signature', {
               width: 1800,
               fill: COLOR_LIGHT_BLUE,

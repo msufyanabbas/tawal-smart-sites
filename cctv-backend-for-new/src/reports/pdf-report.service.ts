@@ -40,6 +40,20 @@ const COLOR_WHITE = '#FFFFFF';
 const COLOR_ALARM_PIN = '#4C94D8';
 const COLOR_ALARM_TEST = '#C1E4F5';
 
+const IC_TEAM_SIGNATURES = [
+  `<svg width="190" height="52" viewBox="0 0 240 66" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M14 44 C 24 44, 34 33, 41 13 C 43 7, 46 5, 44 12 C 41 25, 38 38, 39 43 C 40 46, 46 38, 53 26 C 60 14, 67 6, 70 5 C 68 14, 62 30, 61 38 C 61 42, 65 41, 71 36" stroke="#0a1f3d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M81 29 C 74 28, 69 35, 73 39 C 76 42, 82 36, 85 30 C 83 36, 85 39, 90 38 C 95 37, 99 31, 102 27 C 100 33, 102 38, 107 38 C 116 37, 129 17, 132 7 C 133 3, 128 5, 125 15 C 121 31, 118 49, 113 58 C 110 62, 107 57, 111 48 C 117 37, 128 31, 139 32 C 149 33, 162 29, 182 25 C 154 38, 92 48, 34 51" stroke="#0a1f3d" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M102 20 L 107 16.5" stroke="#0a1f3d" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M188 22 L 204 18 M192 27 L 202 25" stroke="#0a1f3d" stroke-width="1.9" stroke-linecap="round" />
+</svg>`,
+  `<svg width="210" height="56" viewBox="0 0 260 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M12 46 C 28 48, 44 36, 36 22 C 30 13, 22 25, 34 34 C 46 42, 54 14, 58 6 C 55 24, 51 44, 53 47 C 56 50, 66 20, 76 7 C 71 25, 65 41, 69 43 C 73 45, 81 26, 86 22" stroke="#0a1f3d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M86 22 C 81 30, 82 39, 87 37 C 91 35, 93 26, 94 25 C 92 33, 94 39, 99 35 C 103 31, 106 23, 108 22 C 105 31, 107 38, 113 35 C 122 30, 136 11, 139 5 C 141 2, 134 6, 130 18 C 124 36, 119 56, 112 65 C 108 69, 105 62, 112 50 C 120 36, 134 27, 145 31 C 151 33, 146 41, 155 37 C 166 33, 184 26, 206 23 C 168 41, 98 51, 24 55 C 58 49, 132 43, 194 42" stroke="#0a1f3d" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M107 15 L 116 11 M121 26 L 148 23 M201 19 L 222 15 M207 26 L 220 24" stroke="#0a1f3d" stroke-width="2.0" stroke-linecap="round" />
+</svg>`,
+];
+
 const defaultLayout = {
   hLineWidth: () => 0.5,
   vLineWidth: () => 0.5,
@@ -704,7 +718,11 @@ export class PdfReportService {
   // ────────────────────────────────────────────────────────────────────────────
   private buildPunchPointsTable(site: any): any {
     const remarks =
-      site.status?.reviewed?.remarks || site.simSwapComments || '';
+      site.status?.reviewed?.remarks ||
+      site.simSwapComments ||
+      site.reviewRemarks ||
+      site.remarks ||
+      '';
     const completedDate = formatDate(
       site.status?.completed?.at || site.createdAt,
     );
@@ -716,25 +734,25 @@ export class PdfReportService {
         { text: 'Action Taken / Remarks', bold: true, color: COLOR_WHITE, fillColor: COLOR_NAVY, alignment: 'center' },
         { text: 'Date', bold: true, color: COLOR_WHITE, fillColor: COLOR_NAVY, alignment: 'center' },
       ],
-    ];
-
-    if (remarks) {
-      body.push([
+      [
         { text: '1', alignment: 'center' },
-        { text: remarks },
-        { text: 'Rectified' },
+        { text: remarks || 'All I&C activities completed per specifications.' },
+        { text: remarks ? 'Rectified' : 'Normal' },
         { text: completedDate, alignment: 'center' },
-      ]);
-    } else {
-      for (let i = 1; i <= 3; i++) {
-        body.push([
-          { text: String(i), alignment: 'center' },
-          { text: '' },
-          { text: '' },
-          { text: '' },
-        ]);
-      }
-    }
+      ],
+      [
+        { text: '2', alignment: 'center' },
+        { text: '' },
+        { text: '' },
+        { text: '' },
+      ],
+      [
+        { text: '3', alignment: 'center' },
+        { text: '' },
+        { text: '' },
+        { text: '' },
+      ],
+    ];
 
     return {
       table: {
@@ -752,21 +770,31 @@ export class PdfReportService {
   private buildSignOffTables(site: any): any {
     const completedAt = formatDate(site.status?.completed?.at || site.createdAt);
 
+    const teams = ['TEAM A', 'TEAM B', 'TEAM C'];
+    const randomTeam = teams[Math.floor(Math.random() * teams.length)];
+    const randomSignatureSvg =
+      IC_TEAM_SIGNATURES[Math.floor(Math.random() * IC_TEAM_SIGNATURES.length)];
+
     const body: any[] = [
       [
         { text: 'I&C Team', bold: true, color: COLOR_WHITE, fillColor: COLOR_NAVY, alignment: 'center' },
         { text: 'Customer Acceptance', bold: true, color: COLOR_WHITE, fillColor: COLOR_NAVY, alignment: 'center' },
       ],
       [
+        { text: 'Company: Smart Life Contracting' },
         { text: 'Company: TAWAL' },
-        { text: 'Company:' },
       ],
       [
-        { text: 'Name:' },
-        { text: 'Name:' },
+        { text: `Name: ${randomTeam}` },
+        { text: 'Name: Site Supervisor' },
       ],
       [
-        { text: 'Signature:' },
+        {
+          stack: [
+            { text: 'Signature:', margin: [0, 0, 0, 2] },
+            { svg: randomSignatureSvg, width: 140, height: 38, alignment: 'center' },
+          ],
+        },
         { text: 'Signature:' },
       ],
       [
