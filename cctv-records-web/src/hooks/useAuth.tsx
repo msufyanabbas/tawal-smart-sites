@@ -3,6 +3,8 @@ import {
   ACCESS_TOKEN_KEY,
   REFRESH_TOKEN_KEY,
   USER_KEY,
+  isTokenExpiringSoon,
+  refreshAccessToken,
   setExternalLogout,
 } from '@/api/client';
 import type { AuthUser } from '@/types';
@@ -22,15 +24,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
-    try {
-      const token = localStorage.getItem(ACCESS_TOKEN_KEY);
-      const raw = localStorage.getItem(USER_KEY);
-      if (token && raw) setUser(JSON.parse(raw) as AuthUser);
-    } catch {
-      // corrupt cache → just stay logged out
-    } finally {
-      setIsLoading(false);
-    }
+    let active = true;
+    const initAuth = async () => {
+      try {
+        const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+        const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+        const raw = localStorage.getItem(USER_KEY);
+
+        if (!raw || (!token && !refreshToken)) return;
+
+        if (!token || isTokenExpiringSoon(token)) {
+          const fresh = await refreshAccessToken();
+          if (!fresh) {
+            localStorage.removeItem(ACCESS_TOKEN_KEY);
+            localStorage.removeItem(REFRESH_TOKEN_KEY);
+            localStorage.removeItem(USER_KEY);
+            return;
+          }
+        }
+
+        if (active) {
+          setUser(JSON.parse(raw) as AuthUser);
+        }
+      } catch {
+        // corrupt cache → just stay logged out
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+    initAuth();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = useCallback((accessToken: string, refreshToken: string, nextUser: AuthUser) => {

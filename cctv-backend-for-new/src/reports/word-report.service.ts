@@ -66,6 +66,22 @@ const cellBorder = {
   right: { style: BorderStyle.SINGLE, size: 4, color: COLOR_BORDER },
 };
 
+const SCOPE_LABELS: Record<string, string> = {
+  RMS: 'RMS',
+  SMART_LOCK: 'Smart Lock',
+  SMART_METER: 'Smart Meter',
+  RMS_SERVICE: 'RMS Service',
+  SIM_SWAP: 'SIM Swap',
+  CCTV: 'CCTV',
+  LEGACY_POO_METER: 'Legacy (POO) Meter',
+  COLLOCATION_METER: 'Collocation Meter',
+};
+
+function formatScopeLabel(scope?: string): string {
+  if (!scope) return '';
+  return SCOPE_LABELS[scope] || scope;
+}
+
 function formatDate(d?: Date | string | null): string {
   if (!d) return '';
   const date = new Date(d);
@@ -251,6 +267,10 @@ export class WordReportService {
             makeHeaderHeading('Other Images'),
             this.buildOtherImagesTable(site),
 
+            // ── SMART LOCK Pictures ─────────────────────────────────────────────
+            makeHeaderHeading('SMART LOCK Pictures:'),
+            this.buildSmartLockPhotosTable(site),
+
             // ── Section 5: Observation Sheet — Punch Points ─────────────────────
             makeHeaderHeading('Observation Sheet — Punch Points'),
             new Paragraph({
@@ -313,6 +333,19 @@ export class WordReportService {
       '';
     const simSerial = site.simCards?.[0]?.serialNumber || '';
     const totalAlarms = '12';
+    const scopeDisplay = formatScopeLabel(site.rmsScope);
+    const adminSmartLocks =
+      (Number(site.numberOfFenceLocks) || 0) +
+      (Number(site.numberOfShelterLocks) || 0) +
+      (Number(site.numberOfOdus) || 0);
+    const materialSmartLocks =
+      (Number(site.materials?.numberOfFenceLocks) || 0) +
+      (Number(site.materials?.numberOfShelterLocks) || 0) +
+      (Number(site.materials?.numberOfOdus) || 0);
+    const unitSmartLocks =
+      (site.fenceLockUnits?.length || 0) + (site.oduUnits?.length || 0);
+    const numSmartLocks =
+      adminSmartLocks || materialSmartLocks || unitSmartLocks || 0;
 
     const rowsData = [
       ['Site ID:', site.siteName || '', 'Tawal ID:', site.tawalId || ''],
@@ -341,6 +374,12 @@ export class WordReportService {
         String(numOperators),
         'Total Alarms:',
         totalAlarms,
+      ],
+      [
+        'SCOPE:',
+        scopeDisplay,
+        'Number of Smart Locks:',
+        String(numSmartLocks),
       ],
     ];
 
@@ -1049,6 +1088,116 @@ export class WordReportService {
   }
 
   // ────────────────────────────────────────────────────────────────────────────
+  // SMART LOCK Pictures
+  // ────────────────────────────────────────────────────────────────────────────
+  private buildSmartLockPhotosTable(site: any): Table {
+    const lockUnits: Array<{
+      serialNumber?: string;
+      serialImage?: string;
+      tagImage?: string;
+    }> = [
+      ...(Array.isArray(site.fenceLockUnits) ? site.fenceLockUnits : []),
+      ...(Array.isArray(site.oduUnits) ? site.oduUnits : []),
+    ];
+
+    const numCols = 4;
+    const colW = 2520;
+    const imgW = 130;
+    const imgH = 110;
+
+    const photoCell = (dataUrl?: string) => {
+      const buf = toImageBuffer(dataUrl);
+      if (buf) {
+        try {
+          return makeCell(
+            [
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                children: [
+                  new ImageRun({
+                    data: buf,
+                    transformation: { width: imgW, height: imgH },
+                    type: detectImageType(buf),
+                  }),
+                ],
+              }),
+            ],
+            { width: colW, alignment: AlignmentType.CENTER, fill: 'F4F6F9' },
+          );
+        } catch {
+          // Fall through to placeholder
+        }
+      }
+      return makeCell('[ Photo ]', {
+        width: colW,
+        fill: 'F4F6F9',
+        alignment: AlignmentType.CENTER,
+        color: '888888',
+      });
+    };
+
+    const totalSlots = Math.max(
+      numCols,
+      Math.ceil(lockUnits.length / numCols) * numCols,
+    );
+    const rows: TableRow[] = [];
+
+    for (let i = 0; i < totalSlots; i += numCols) {
+      const chunk = Array.from({ length: numCols }, (_, colIdx) => lockUnits[i + colIdx]);
+
+      // Photos row
+      rows.push(
+        new TableRow({
+          children: chunk.map((unit) =>
+            photoCell(unit?.serialImage || unit?.tagImage),
+          ),
+        }),
+      );
+
+      // Serial number labels row
+      rows.push(
+        new TableRow({
+          children: chunk.map((unit) =>
+            makeCell(
+              [
+                new Paragraph({
+                  alignment: AlignmentType.LEFT,
+                  children: [
+                    new TextRun({
+                      text: 'SMART LOCK SL No:',
+                      bold: true,
+                      color: COLOR_BLUE,
+                      size: 18,
+                    }),
+                  ],
+                }),
+                new Paragraph({
+                  alignment: AlignmentType.LEFT,
+                  spacing: { before: 40 },
+                  children: [
+                    new TextRun({
+                      text: unit?.serialNumber || '',
+                      color: '000000',
+                      size: 18,
+                    }),
+                  ],
+                }),
+              ],
+              { width: colW, fill: COLOR_LIGHT_BLUE },
+            ),
+          ),
+        }),
+      );
+    }
+
+    return new Table({
+      width: { size: 10080, type: WidthType.DXA },
+      columnWidths: [colW, colW, colW, colW],
+      rows,
+    });
+  }
+
+  // ────────────────────────────────────────────────────────────────────────────
   // Section 5: Observation Sheet — Punch Points
   // ────────────────────────────────────────────────────────────────────────────
   private buildPunchPointsTable(site: any): Table {
@@ -1219,10 +1368,7 @@ export class WordReportService {
                       type: 'svg',
                       transformation: { width: 140, height: 38 },
                       fallback: {
-                        data: Buffer.from(
-                          randomSignature.pngBase64,
-                          'base64',
-                        ),
+                        data: Buffer.from(randomSignature.pngBase64, 'base64'),
                         type: 'png',
                       },
                     }),

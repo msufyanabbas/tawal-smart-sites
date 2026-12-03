@@ -7,6 +7,18 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const apiProxy = {
+  target: 'http://localhost:3000',
+  changeOrigin: true,
+  bypass(req: { headers?: { accept?: string } }) {
+    // Let browser page navigations / refreshes (Accept: text/html) be handled by
+    // Vite's SPA fallback (index.html) instead of proxying them to NestJS without a JWT.
+    if (req.headers?.accept?.includes('text/html')) {
+      return '/index.html';
+    }
+  },
+};
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -16,30 +28,12 @@ export default defineConfig({
     port: 5173,
     host: true,
     proxy: {
-      '/auth': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-      },
-      '/sites': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-      },
-      '/reports': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-      },
-      '/users': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-      },
-      '/serials': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-      },
-      '/dashboard': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-      },
+      '/auth': apiProxy,
+      '/sites': apiProxy,
+      '/reports': apiProxy,
+      '/users': apiProxy,
+      '/serials': apiProxy,
+      '/dashboard': apiProxy,
     },
   },
 });

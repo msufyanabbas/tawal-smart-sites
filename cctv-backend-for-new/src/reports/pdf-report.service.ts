@@ -65,6 +65,22 @@ const defaultLayout = {
   paddingBottom: () => 3,
 };
 
+const SCOPE_LABELS: Record<string, string> = {
+  RMS: 'RMS',
+  SMART_LOCK: 'Smart Lock',
+  SMART_METER: 'Smart Meter',
+  RMS_SERVICE: 'RMS Service',
+  SIM_SWAP: 'SIM Swap',
+  CCTV: 'CCTV',
+  LEGACY_POO_METER: 'Legacy (POO) Meter',
+  COLLOCATION_METER: 'Collocation Meter',
+};
+
+function formatScopeLabel(scope?: string): string {
+  if (!scope) return '';
+  return SCOPE_LABELS[scope] || scope;
+}
+
 function formatDate(d?: Date | string | null): string {
   if (!d) return '';
   const date = new Date(d);
@@ -153,6 +169,10 @@ export class PdfReportService {
     content.push(this.makeHeading('Other Images'));
     content.push(this.buildOtherImagesTable(site));
 
+    // ── SMART LOCK Pictures ─────────────────────────────────────────────
+    content.push(this.makeHeading('SMART LOCK Pictures:'));
+    content.push(this.buildSmartLockPhotosTable(site));
+
     // ── Section 5: Observation Sheet — Punch Points ─────────────────────
     content.push(this.makeHeading('Observation Sheet — Punch Points'));
     content.push({
@@ -227,6 +247,19 @@ export class PdfReportService {
       '';
     const simSerial = site.simCards?.[0]?.serialNumber || '';
     const totalAlarms = '12';
+    const scopeDisplay = formatScopeLabel(site.rmsScope);
+    const adminSmartLocks =
+      (Number(site.numberOfFenceLocks) || 0) +
+      (Number(site.numberOfShelterLocks) || 0) +
+      (Number(site.numberOfOdus) || 0);
+    const materialSmartLocks =
+      (Number(site.materials?.numberOfFenceLocks) || 0) +
+      (Number(site.materials?.numberOfShelterLocks) || 0) +
+      (Number(site.materials?.numberOfOdus) || 0);
+    const unitSmartLocks =
+      (site.fenceLockUnits?.length || 0) + (site.oduUnits?.length || 0);
+    const numSmartLocks =
+      adminSmartLocks || materialSmartLocks || unitSmartLocks || 0;
 
     const rowsData = [
       ['Site ID:', site.siteName || '', 'Tawal ID:', site.tawalId || ''],
@@ -254,6 +287,12 @@ export class PdfReportService {
         totalAlarms,
         'All Alarms Tested Successfully:',
         'Yes',
+      ],
+      [
+        'SCOPE:',
+        scopeDisplay,
+        'Number of Smart Locks:',
+        String(numSmartLocks),
       ],
     ];
 
@@ -706,6 +745,94 @@ export class PdfReportService {
     return {
       table: {
         widths,
+        body: tableBody,
+      },
+      layout: defaultLayout,
+      margin: [0, 0, 0, 6],
+    };
+  }
+
+  // ────────────────────────────────────────────────────────────────────────────
+  // SMART LOCK Pictures
+  // ────────────────────────────────────────────────────────────────────────────
+  private buildSmartLockPhotosTable(site: any): any {
+    const lockUnits: Array<{
+      serialNumber?: string;
+      serialImage?: string;
+      tagImage?: string;
+    }> = [
+      ...(Array.isArray(site.fenceLockUnits) ? site.fenceLockUnits : []),
+      ...(Array.isArray(site.oduUnits) ? site.oduUnits : []),
+    ];
+
+    const numCols = 4;
+    const imgW = 112;
+    const imgH = 95;
+
+    const photoCell = (dataUrl?: string) => {
+      const buf = toImageBuffer(dataUrl);
+      if (buf) {
+        try {
+          return {
+            image: buf,
+            width: imgW,
+            height: imgH,
+            alignment: 'center',
+            fillColor: '#F4F6F9',
+          };
+        } catch {
+          // fall through
+        }
+      }
+      return {
+        text: '[ Photo ]',
+        alignment: 'center',
+        color: '#888888',
+        fillColor: '#F4F6F9',
+        margin: [0, (imgH - 10) / 2, 0, (imgH - 10) / 2],
+      };
+    };
+
+    const totalSlots = Math.max(
+      numCols,
+      Math.ceil(lockUnits.length / numCols) * numCols,
+    );
+    const tableBody: any[] = [];
+
+    for (let i = 0; i < totalSlots; i += numCols) {
+      const chunk = Array.from(
+        { length: numCols },
+        (_, colIdx) => lockUnits[i + colIdx],
+      );
+
+      tableBody.push(
+        chunk.map((unit) => photoCell(unit?.serialImage || unit?.tagImage)),
+      );
+
+      tableBody.push(
+        chunk.map((unit) => ({
+          stack: [
+            {
+              text: 'SMART LOCK SL No:',
+              bold: true,
+              color: COLOR_BLUE,
+              fontSize: 8,
+            },
+            {
+              text: unit?.serialNumber || ' ',
+              color: '#000000',
+              fontSize: 8,
+              margin: [0, 3, 0, 0],
+            },
+          ],
+          fillColor: COLOR_LIGHT_BLUE,
+        })),
+      );
+    }
+
+    return {
+      table: {
+        widths: [130, 131, 131, 131],
         body: tableBody,
       },
       layout: defaultLayout,

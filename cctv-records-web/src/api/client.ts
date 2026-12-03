@@ -16,22 +16,23 @@ export const setExternalLogout = (fn: () => void) => {
   externalLogout = fn;
 };
 
-const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-});
-
-apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
-  if (token && config.headers) {
-    config.headers.Authorization = `Bearer ${token}`;
+export const isTokenExpiringSoon = (
+  token: string,
+  bufferSeconds = 30,
+): boolean => {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const base64Url = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const pad = base64Url.length % 4;
+    const base64 = pad ? base64Url + '='.repeat(4 - pad) : base64Url;
+    const payload = JSON.parse(atob(base64));
+    if (typeof payload.exp !== 'number') return false;
+    return Date.now() >= (payload.exp - bufferSeconds) * 1000;
+  } catch {
+    return true;
   }
-  return config;
-});
-
-interface RetryableRequest extends AxiosRequestConfig {
-  _retry?: boolean;
-}
+};
 
 let refreshInFlight: Promise<string | null> | null = null;
 
@@ -50,6 +51,42 @@ const performRefresh = async (): Promise<string | null> => {
   }
 };
 
+export const refreshAccessToken = (): Promise<string | null> => {
+  if (!refreshInFlight) {
+    refreshInFlight = performRefresh().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+};
+
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+});
+
+apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  const url = config.url ?? '';
+  const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/refresh');
+  let token = localStorage.getItem(ACCESS_TOKEN_KEY);
+
+  if (!isAuthEndpoint && token && isTokenExpiringSoon(token)) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      token = refreshed;
+    }
+  }
+
+  if (token && config.headers) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+interface RetryableRequest extends AxiosRequestConfig {
+  _retry?: boolean;
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
@@ -64,9 +101,7 @@ apiClient.interceptors.response.use(
     originalRequest._retry = true;
 
     // Coalesce parallel 401s so we only attempt one refresh round-trip.
-    if (!refreshInFlight) refreshInFlight = performRefresh();
-    const newToken = await refreshInFlight;
-    refreshInFlight = null;
+    const newToken = await refreshAccessToken();
 
     if (!newToken) {
       localStorage.removeItem(ACCESS_TOKEN_KEY);
@@ -76,7 +111,17 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    originalRequest.headers = { ...(originalRequest.headers ?? {}), Authorization: `Bearer ${newToken}` };
+    if (
+      originalRequest.headers &&
+      typeof (originalRequest.headers as any).set === 'function'
+    ) {
+      (originalRequest.headers as any).set('Authorization', `Bearer ${newToken}`);
+    } else {
+      originalRequest.headers = {
+        ...(originalRequest.headers ?? {}),
+        Authorization: `Bearer ${newToken}`,
+      };
+    }
     return apiClient(originalRequest);
   },
 );
