@@ -72,6 +72,50 @@ export interface RfpBulkResult {
   failed: Array<{ siteId: string; reason: string }>;
 }
 
+/**
+ * How one uploaded row resolved:
+ *  - matched   — found a site, and the STC ID / Tawal ID agree with it
+ *  - mismatch  — the STC ID and Tawal ID point at two different sites
+ *  - not_found — neither value matches any site
+ *  - empty     — the row had neither value
+ */
+export type RfpMatchStatus = 'matched' | 'mismatch' | 'not_found' | 'empty';
+
+export interface RfpMatchResult {
+  row?: number;
+  stcId: string;
+  tawalId: string;
+  status: RfpMatchStatus;
+  /** Which column produced the match, when one did. */
+  matchedBy?: 'both' | 'tawalId' | 'stcId';
+  /** Set when status is 'matched'. */
+  site?: {
+    _id: string;
+    siteName: string;
+    tawalId: string;
+    region?: string;
+    siteCity?: string;
+    rmsScope?: string;
+  };
+  /** Set when this site already appeared on an earlier row of the file. */
+  duplicateOfRow?: number;
+  message?: string;
+}
+
+/** Excel turns 01002805 into 1002805, so compare Tawal IDs without leading zeros. */
+const normTawal = (v: unknown): string =>
+  String(v ?? '')
+    .trim()
+    .replace(/\.0+$/, '') // 1002141.0 from numeric cells
+    .replace(/^0+(?=\d)/, '')
+    .toLowerCase();
+
+const normStc = (v: unknown): string =>
+  String(v ?? '')
+    .trim()
+    .replace(/\s+/g, '')
+    .toUpperCase();
+
 @Injectable()
 export class RfpReportService {
   constructor(@InjectModel(Site.name) private siteModel: Model<SiteDocument>) {}
@@ -220,6 +264,105 @@ export class RfpReportService {
       generated,
       failed,
     };
+  }
+
+  /**
+   * Resolves rows from an uploaded spreadsheet (STC ID + Tawal ID) to sites.
+   *
+   * The whole site list is only ~a few thousand small documents, so it is
+   * loaded once with a narrow projection and matched in memory — cheaper and
+   * more forgiving (leading zeros, casing, stray spaces) than one query per row.
+   */
+  async matchSitesForRfp(
+    rows: Array<{ row?: number; stcId?: string; tawalId?: string }>,
+  ): Promise<RfpMatchResult[]> {
+    const sites = await this.siteModel
+      .find({}, { siteName: 1, tawalId: 1, region: 1, siteCity: 1, rmsScope: 1 })
+      .lean()
+      .exec();
+
+    const byTawal = new Map<string, (typeof sites)[number]>();
+    const byStc = new Map<string, Array<(typeof sites)[number]>>();
+    for (const s of sites) {
+      const t = normTawal(s.tawalId);
+      if (t) byTawal.set(t, s);
+      const n = normStc(s.siteName);
+      if (n) byStc.set(n, [...(byStc.get(n) ?? []), s]);
+    }
+
+    const seen = new Map<string, number | undefined>();
+
+    return rows.map((r, i) => {
+      const rowNo = r.row ?? i + 1;
+      const stcId = String(r.stcId ?? '').trim();
+      const tawalId = String(r.tawalId ?? '').trim();
+      const base = { row: rowNo, stcId, tawalId };
+
+      if (!stcId && !tawalId) {
+        return { ...base, status: 'empty', message: 'Row has no STC ID or Tawal ID' };
+      }
+
+      const tawalHit = tawalId ? byTawal.get(normTawal(tawalId)) : undefined;
+      const stcHits = stcId ? (byStc.get(normStc(stcId)) ?? []) : [];
+
+      let site: (typeof sites)[number] | undefined;
+      let matchedBy: RfpMatchResult['matchedBy'];
+
+      if (tawalHit) {
+        // Tawal ID is unique, so it is the primary key. If an STC ID was also
+        // given it must belong to the same site.
+        if (stcId && normStc(tawalHit.siteName) !== normStc(stcId)) {
+          return {
+            ...base,
+            status: 'mismatch',
+            message: `Tawal ID ${tawalId} belongs to ${tawalHit.siteName}, not ${stcId}`,
+          };
+        }
+        site = tawalHit;
+        matchedBy = stcId ? 'both' : 'tawalId';
+      } else if (tawalId) {
+        return {
+          ...base,
+          status: 'not_found',
+          message: stcHits.length
+            ? `Tawal ID ${tawalId} not found (STC ID ${stcId} exists with Tawal ID ${stcHits[0].tawalId})`
+            : `No site with Tawal ID ${tawalId}`,
+        };
+      } else if (stcHits.length === 1) {
+        site = stcHits[0];
+        matchedBy = 'stcId';
+      } else if (stcHits.length > 1) {
+        return {
+          ...base,
+          status: 'mismatch',
+          message: `${stcHits.length} sites are named ${stcId} — add the Tawal ID to pick one`,
+        };
+      } else {
+        return { ...base, status: 'not_found', message: `No site named ${stcId}` };
+      }
+
+      const id = String(site._id);
+      const result: RfpMatchResult = {
+        ...base,
+        status: 'matched',
+        matchedBy,
+        site: {
+          _id: id,
+          siteName: site.siteName,
+          tawalId: site.tawalId,
+          region: site.region,
+          siteCity: site.siteCity,
+          rmsScope: site.rmsScope,
+        },
+      };
+      if (seen.has(id)) {
+        result.duplicateOfRow = seen.get(id);
+        result.message = `Same site as row ${seen.get(id)} — generated once`;
+      } else {
+        seen.set(id, rowNo);
+      }
+      return result;
+    });
   }
 
   // ── Slide 1: cover ───────────────────────────────────────────────────────

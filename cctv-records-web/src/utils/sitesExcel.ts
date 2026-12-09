@@ -537,3 +537,105 @@ export const downloadSitesExcel = (
   XLSX.utils.book_append_sheet(wb, sheet, "Sites");
   triggerDownload(wb, filename);
 };
+
+// ────────────────────────────────────────────────────────────────────────────
+// RFP-from-file: read STC ID + Tawal ID pairs from an uploaded sheet.
+// ────────────────────────────────────────────────────────────────────────────
+
+export interface RfpIdRow {
+  /** 1-based spreadsheet row number. */
+  row: number;
+  stcId: string;
+  tawalId: string;
+}
+
+const cellText = (v: unknown): string => {
+  if (v === null || v === undefined) return "";
+  // Numeric Tawal IDs arrive as numbers; avoid "1002141.0" / exponent forms.
+  if (typeof v === "number") return String(v);
+  return String(v).trim();
+};
+
+const looksLikeStc = (v: string) => /[a-z]/i.test(v);
+const looksLikeTawal = (v: string) => /^\d+$/.test(v.replace(/\s+/g, ""));
+
+/**
+ * Reads the first sheet of an uploaded file and returns its STC ID / Tawal ID
+ * pairs. Headers are found by name ("STC ID", "STC", "Site Name" / "Tawal ID",
+ * "Tawal"); when there is no header row, column A is taken as STC ID and
+ * column B as Tawal ID — or swapped if the values clearly say otherwise.
+ */
+export const parseRfpIdFile = async (file: File): Promise<RfpIdRow[]> => {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array" });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  if (!sheet) throw new Error("The file has no sheets");
+
+  const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+    header: 1,
+    raw: true,
+    defval: "",
+    blankrows: false,
+  });
+
+  const norm = (h: unknown) => cellText(h).toLowerCase().replace(/[^a-z]/g, "");
+  const isStcHeader = (h: string) =>
+    h.startsWith("stc") || h === "sitename" || h === "site" || h === "siteid";
+  const isTawalHeader = (h: string) => h.startsWith("tawal");
+
+  // Look for a header row in the first few rows.
+  let headerIdx = -1;
+  let stcCol = -1;
+  let tawalCol = -1;
+  for (let i = 0; i < Math.min(aoa.length, 10); i++) {
+    const cells = (aoa[i] ?? []).map(norm);
+    const s = cells.findIndex(isStcHeader);
+    const t = cells.findIndex(isTawalHeader);
+    if (s !== -1 || t !== -1) {
+      headerIdx = i;
+      stcCol = s;
+      tawalCol = t;
+      break;
+    }
+  }
+
+  if (headerIdx === -1) {
+    // No header: guess from the first data row's shape.
+    const first = (aoa[0] ?? []).map(cellText);
+    if (looksLikeTawal(first[0] ?? "") && looksLikeStc(first[1] ?? "")) {
+      tawalCol = 0;
+      stcCol = 1;
+    } else {
+      stcCol = 0;
+      tawalCol = 1;
+    }
+  }
+
+  const out: RfpIdRow[] = [];
+  for (let i = headerIdx + 1; i < aoa.length; i++) {
+    const r = aoa[i] ?? [];
+    const stcId = stcCol >= 0 ? cellText(r[stcCol]) : "";
+    const tawalId = tawalCol >= 0 ? cellText(r[tawalCol]) : "";
+    if (!stcId && !tawalId) continue;
+    out.push({ row: i + 1, stcId, tawalId });
+  }
+
+  if (out.length === 0) {
+    throw new Error(
+      "No rows found. The file needs an STC ID column and/or a Tawal ID column.",
+    );
+  }
+  return out;
+};
+
+/** A ready-to-fill template for the RFP-from-file upload. */
+export const downloadRfpIdTemplate = () => {
+  const wb = XLSX.utils.book_new();
+  const sheet = XLSX.utils.aoa_to_sheet([
+    ["STC ID", "Tawal ID"],
+    ["ZJD344", "1002141"],
+  ]);
+  sheet["!cols"] = [{ wch: 14 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, sheet, "Sites");
+  triggerDownload(wb, "rfp-sites-template.xlsx");
+};

@@ -18,6 +18,7 @@ import { PdfReportService } from './pdf-report.service';
 import { ReportQueryDto } from './dto/report-query.dto';
 import { RfpReportQueryDto } from './dto/rfp-report-query.dto';
 import { BulkRfpReportDto } from './dto/bulk-rfp-report.dto';
+import { MatchRfpSitesDto } from './dto/match-rfp-sites.dto';
 import { JwtAuthGuard } from '../jwt/jwt-auth.guard';
 import { RolesGuard } from '../roles/roles.guard';
 import { Roles } from '../roles/roles.decorator';
@@ -117,6 +118,16 @@ export class ReportsController {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
     res.send(buffer);
+  }
+
+  // Matches rows from an uploaded spreadsheet (STC ID + Tawal ID) to sites,
+  // so RFP reports can be generated for a list without ticking each site.
+  // Returns one result per row; the client then feeds the matched ids to the
+  // bulk endpoint below.
+  @Post('sites/rfp/match')
+  @HttpCode(200)
+  matchSitesForRfp(@Body() dto: MatchRfpSitesDto) {
+    return this.rfpReportService.matchSitesForRfp(dto.rows);
   }
 
   // Bulk variant: builds a deck per selected site and streams them back as a

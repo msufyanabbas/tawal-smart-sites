@@ -234,3 +234,41 @@ export const downloadSitePdfReport = async (
   a.remove();
   URL.revokeObjectURL(url);
 };
+
+/** One row read from an uploaded "generate RFP for these sites" spreadsheet. */
+export interface RfpMatchRow {
+  row: number;
+  stcId: string;
+  tawalId: string;
+}
+
+export type RfpMatchStatus = "matched" | "mismatch" | "not_found" | "empty";
+
+export interface RfpMatchResult {
+  row?: number;
+  stcId: string;
+  tawalId: string;
+  status: RfpMatchStatus;
+  matchedBy?: "both" | "tawalId" | "stcId";
+  site?: {
+    _id: string;
+    siteName: string;
+    tawalId: string;
+    region?: string;
+    siteCity?: string;
+    rmsScope?: string;
+  };
+  duplicateOfRow?: number;
+  message?: string;
+}
+
+/** Asks the backend which site each uploaded row refers to. */
+export const matchRfpSites = async (
+  rows: RfpMatchRow[],
+): Promise<RfpMatchResult[]> => {
+  const { data } = await apiClient.post<RfpMatchResult[]>(
+    "/reports/sites/rfp/match",
+    { rows },
+  );
+  return data;
+};

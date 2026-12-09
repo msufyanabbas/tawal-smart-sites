@@ -9,6 +9,7 @@ import { SelectField } from "@/components/SelectField";
 import { Button } from "@/components/Button";
 import { Pagination } from "@/components/Pagination";
 import { BulkImportModal } from "@/components/BulkImportModal";
+import { RfpFromFileModal } from "@/components/RfpFromFileModal";
 import {
   RfpReportDialog,
   type RfpNarrative,
@@ -94,6 +95,7 @@ export const SitesListPage: React.FC = () => {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [importOpen, setImportOpen] = useState(false);
   const [rfpOpen, setRfpOpen] = useState(false);
+  const [rfpFileOpen, setRfpFileOpen] = useState(false);
   const [rfpBusy, setRfpBusy] = useState(false);
 
   const filters = useMemo(
@@ -269,6 +271,13 @@ export const SitesListPage: React.FC = () => {
           )}
           {!isTech && (
             <>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setRfpFileOpen(true)}
+              >
+                RFP from Excel
+              </Button>
               <Button
                 type="button"
                 variant="secondary"
@@ -509,6 +518,10 @@ export const SitesListPage: React.FC = () => {
       </div>
 
       <BulkImportModal open={importOpen} onClose={() => setImportOpen(false)} />
+      <RfpFromFileModal
+        open={rfpFileOpen}
+        onClose={() => setRfpFileOpen(false)}
+      />
       <RfpReportDialog
         open={rfpOpen}
         busy={rfpBusy}
