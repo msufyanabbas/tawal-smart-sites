@@ -15,6 +15,7 @@ import { JwtAuthGuard } from './jwt/jwt-auth.guard';
 import { ReportsModule } from './reports/reports.module';
 import { SerialModule } from './serial/serial.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { PmsIntegrationModule } from './integrations/pms-integration.module';
 
 @Module({
   providers: [
@@ -42,6 +43,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     ReportsModule,
     SerialModule,
     DashboardModule,
+    PmsIntegrationModule,
   ],
 })
 export class AppModule {}
