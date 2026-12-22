@@ -26,13 +26,13 @@ import {
   ErrorState,
 } from "../components/ui";
 import { getSiteById, updateSite } from "../api/siteService";
+import { useProjectPrograms } from "../hooks/useProjectPrograms";
 import { SitesStackParamList } from "../navigation";
 import { ProjectProgram, RmsScope, SiteUpdatePayload } from "../types";
 import {
   deriveCounts,
   formatErrorMessage,
   isNumericString,
-  projectProgramLabel,
   rmsScopeLabel,
 } from "../utils/helpers";
 import { colors, fontSize, radius, spacing } from "../theme";
@@ -102,6 +102,7 @@ const EditSiteScreen: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
+  const programs = useProjectPrograms();
   const [errors, setErrors] = useState<
     Partial<Record<keyof FormState, string>>
   >({});
@@ -280,12 +281,12 @@ const EditSiteScreen: React.FC = () => {
 
           <AppText style={styles.label}>Project program *</AppText>
           <View style={styles.pillWrap}>
-            {Object.values(ProjectProgram).map((p) => (
+            {programs.map((p) => (
               <SelectablePill
-                key={p}
-                label={projectProgramLabel(p)}
-                active={form.projectProgram === p}
-                onPress={() => setField("projectProgram", p)}
+                key={p.key}
+                label={p.label}
+                active={form.projectProgram === p.key}
+                onPress={() => setField("projectProgram", p.key)}
               />
             ))}
           </View>

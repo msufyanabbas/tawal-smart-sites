@@ -6,11 +6,15 @@ export enum Role {
   TECHNICIAN = "technician",
 }
 
-// Program a site belongs to; chosen before the project scope.
-export enum ProjectProgram {
-  COLLOCATION = "COLLOCATION",
-  LEGACY = "LEGACY",
-  CONSOLIDATION = "CONSOLIDATION",
+// Program a site belongs to; chosen before the project scope. Programs are
+// managed on the server (admins add/delete them on the web), sites store the key.
+export type ProjectProgram = string;
+
+export interface ProjectProgramItem {
+  _id: string;
+  key: string;
+  label: string;
+  siteCount: number;
 }
 
 export enum RmsScope {

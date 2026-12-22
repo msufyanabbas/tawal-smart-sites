@@ -9,8 +9,8 @@ import { FullPageSpinner } from "@/components/Spinner";
 import { Pagination } from "@/components/Pagination";
 import { downloadReportExcel, listReportSites } from "@/api/reports";
 import { useDashboardData } from "@/hooks/useSites";
+import { useProjectProgramOptions } from "@/hooks/useProjectPrograms";
 import {
-  ProjectProgram,
   RmsScope,
   SiteStatusFilter,
   type ReportFilters,
@@ -20,7 +20,6 @@ import {
   apiErrorMessage,
   formatDate,
   rmsScopeLabel,
-  PROJECT_PROGRAM_OPTIONS,
 } from "@/utils/helpers";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 40, 50, 100, 0]; // 0 = All
@@ -47,6 +46,7 @@ export const ReportsPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
+  const programOptions = useProjectProgramOptions();
   const cleanFilters = useMemo<ReportFilters>(() => {
     const out: ReportFilters = {};
     if (filters.region) out.region = filters.region;
@@ -138,13 +138,11 @@ export const ReportsPage: React.FC = () => {
             onChange={(e) => {
               setFilters((f) => ({
                 ...f,
-                projectProgram: (e.target.value || undefined) as
-                  | ProjectProgram
-                  | undefined,
+                projectProgram: e.target.value || undefined,
               }));
               setPage(1);
             }}
-            options={PROJECT_PROGRAM_OPTIONS}
+            options={programOptions}
           />
           <SelectField
             label="Scope"

@@ -1,7 +1,6 @@
 import * as XLSX from "xlsx";
 import {
   ImagedSerialTag,
-  ProjectProgram,
   RmsScope,
   type Site,
   type SiteCreatePayload,
@@ -121,7 +120,7 @@ export const downloadImportTemplate = () => {
     ["tcnNumber", "Required. Free text."],
     [
       "projectProgram",
-      `Recommended. One of: ${Object.values(ProjectProgram).join(", ")}`,
+      "Recommended. A program from the Project program list, e.g. Collocation, Legacy, Consolidation.",
     ],
     ["rmsScope", `Required. One of: ${Object.values(RmsScope).join(", ")}`],
     [
@@ -330,15 +329,12 @@ const validateRow = (
 
   // Program is optional in imports (older sheets don't have it), but a value
   // that is filled in must be a real program.
-  const programRaw = str("projectProgram").toLowerCase().replace(/\s+/g, "_");
-  const projectProgram = programRaw
-    ? matchEnum(programRaw, Object.values(ProjectProgram))
-    : undefined;
-  if (programRaw && !projectProgram) {
-    errors.push(
-      `projectProgram must be one of: ${Object.values(ProjectProgram).join(", ")}`,
-    );
-  }
+  // The server checks it against the programs list ("New Build" → NEW_BUILD).
+  const projectProgram =
+    str("projectProgram")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || undefined;
 
   const scopeRaw = str("rmsScope");
   const rmsScope = matchEnum(scopeRaw, Object.values(RmsScope));

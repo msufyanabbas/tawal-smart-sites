@@ -1,4 +1,4 @@
-import { ProjectProgram, Role, RmsScope, Site, SiteStatus } from "../types";
+import { ProjectProgramItem, Role, RmsScope, Site, SiteStatus } from "../types";
 
 // ── Derived counts (mirrors web's utils/siteSchema.ts) ─────────────────────
 //
@@ -79,13 +79,16 @@ export const formatErrorMessage = (error: any): string => {
 const formatEnum = (v: string): string =>
   v.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
-export const projectProgramLabel = (p?: ProjectProgram | null | ""): string => {
-  switch (p) {
-    case ProjectProgram.COLLOCATION: return "Collocation";
-    case ProjectProgram.LEGACY: return "Legacy";
-    case ProjectProgram.CONSOLIDATION: return "Consolidation";
-    default: return "—";
-  }
+/** Name of a program key, from the list when given ("NEW_BUILD" → "New Build" otherwise). */
+export const projectProgramLabel = (
+  key?: string | null,
+  programs?: ProjectProgramItem[],
+): string => {
+  if (!key) return "—";
+  return (
+    programs?.find((p) => p.key === key)?.label ??
+    key.toLowerCase().replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+  );
 };
 
 export const rmsScopeLabel = (s: RmsScope): string => {

@@ -1,6 +1,7 @@
 import apiClient from "./apiClient";
 import {
   ApiResponse,
+  ProjectProgramItem,
   RmsScope,
   Site,
   SiteCreatePayload,
@@ -54,6 +55,9 @@ const cleanParams = (obj: ListSitesFilters | undefined) => {
 };
 
 // ── Sites ───────────────────────────────────────────────────────────────────
+
+export const getProjectPrograms = () =>
+  unwrap<ProjectProgramItem[]>(apiClient.get("/project-programs"));
 
 export const getSites = (filters?: ListSitesFilters) =>
   unwrap<Site[]>(apiClient.get("/sites", { params: cleanParams(filters) }));

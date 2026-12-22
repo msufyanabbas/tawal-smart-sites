@@ -9,7 +9,7 @@ import {
   Matches,
   Min,
 } from 'class-validator';
-import { RmsScope, ProjectProgram } from '../site.schema';
+import { RmsScope } from '../site.schema';
 
 export class CreateSiteDto {
   @IsNotEmpty()
@@ -36,11 +36,10 @@ export class CreateSiteDto {
 
   // Required when a site is created from the form (checked in the service);
   // optional here so Excel imports without the column still work.
+  // Checked against the project programs list in the service.
   @IsOptional()
-  @IsEnum(ProjectProgram, {
-    message: 'projectProgram must be COLLOCATION, LEGACY or CONSOLIDATION',
-  })
-  projectProgram?: ProjectProgram;
+  @IsString()
+  projectProgram?: string;
 
   @IsEnum(RmsScope)
   rmsScope: RmsScope;

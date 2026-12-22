@@ -16,6 +16,7 @@ import {
 } from './dto/list-sites-query.dto';
 import { Role } from '../user/role.enum';
 import { User, UserDocument } from '../user/user.schema';
+import { ProjectProgramService } from '../project-program/project-program.service';
 import { CurrentUserPayload } from '../decorators/current-user.decorator';
 import {
   externalizeLargeImages,
@@ -27,6 +28,7 @@ export class SiteService {
   constructor(
     @InjectModel(Site.name) private siteModel: Model<SiteDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
+    private readonly programs: ProjectProgramService,
   ) {}
 
   // ──────────────────────────────────────────────────────────────────────
@@ -50,7 +52,7 @@ export class SiteService {
   // consistent regardless of what the client sent.
   private deriveCounts(input: Partial<Site>): Partial<Site> {
     const out: Partial<Site> = { ...input };
-    const scope = input.rmsScope as RmsScope | undefined;
+    const scope = input.rmsScope;
 
     // Default everything to 0/false so flipping scopes resets stale fields.
     out.numberOfRms = 0;
@@ -157,10 +159,10 @@ export class SiteService {
       throw new ForbiddenException('Only admins can create sites');
     }
     if (!dto.projectProgram) {
-      throw new BadRequestException(
-        'Select a project program (Collocation, Legacy or Consolidation)',
-      );
+      throw new BadRequestException('Select a project program');
     }
+    dto.projectProgram = dto.projectProgram.trim().toUpperCase();
+    await this.programs.assertExists(dto.projectProgram);
     const exists = await this.siteModel.findOne({ tawalId: dto.tawalId });
     if (exists) throw new BadRequestException('tawalId already exists');
 
@@ -218,6 +220,10 @@ export class SiteService {
       try {
         const exists = await this.siteModel.findOne({ tawalId: dto.tawalId });
         if (exists) throw new Error(`tawalId ${dto.tawalId} already exists`);
+        if (dto.projectProgram) {
+          dto.projectProgram = dto.projectProgram.trim().toUpperCase();
+          await this.programs.assertExists(dto.projectProgram);
+        }
 
         let assignedStatus: any = { done: false };
         let assignedEmail = '';
@@ -268,7 +274,8 @@ export class SiteService {
     if (query.region) filter.region = query.region;
     if (query.siteCity) filter.siteCity = query.siteCity;
     if (query.rmsScope) filter.rmsScope = query.rmsScope;
-    if (query.projectProgram) filter.projectProgram = query.projectProgram;
+    if (query.projectProgram)
+      filter.projectProgram = query.projectProgram.toUpperCase();
     if (query.simSwapSerial) {
       const needle = query.simSwapSerial.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter['simSwapPairs'] = {
@@ -307,8 +314,8 @@ export class SiteService {
 
     if (query.from || query.to) {
       filter.createdAt = {} as any;
-      if (query.from) (filter.createdAt as any).$gte = new Date(query.from);
-      if (query.to) (filter.createdAt as any).$lte = new Date(query.to);
+      if (query.from) filter.createdAt.$gte = new Date(query.from);
+      if (query.to) filter.createdAt.$lte = new Date(query.to);
     }
 
     if (query.search) {
@@ -486,6 +493,11 @@ export class SiteService {
     }
     const doc = await this.siteModel.findById(id);
     if (!doc) throw new NotFoundException('Site not found');
+
+    if (dto.projectProgram) {
+      dto.projectProgram = dto.projectProgram.trim().toUpperCase();
+      await this.programs.assertExists(dto.projectProgram);
+    }
 
     // If the scope is changing (or counts changing), re-derive consistent counts.
     const merged: any = { ...doc.toObject(), ...dto };

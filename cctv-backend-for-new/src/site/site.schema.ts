@@ -16,20 +16,6 @@ export enum RmsScope {
   COLLOCATION_METER = 'COLLOCATION_METER',
 }
 
-// The program a site belongs to. Picked before the project scope when a site
-// is created. Older sites created before this field existed have none.
-export enum ProjectProgram {
-  COLLOCATION = 'COLLOCATION',
-  LEGACY = 'LEGACY',
-  CONSOLIDATION = 'CONSOLIDATION',
-}
-
-export const ALL_PROJECT_PROGRAMS: ProjectProgram[] = [
-  ProjectProgram.COLLOCATION,
-  ProjectProgram.LEGACY,
-  ProjectProgram.CONSOLIDATION,
-];
-
 export const ALL_RMS_SCOPES: RmsScope[] = [
   RmsScope.RMS,
   RmsScope.SMART_LOCK,
@@ -209,8 +195,10 @@ export class Site {
   @Prop({ required: true, trim: true })
   tcnNumber: string;
 
-  @Prop({ type: String, enum: [...ALL_PROJECT_PROGRAMS, null], default: null })
-  projectProgram?: ProjectProgram | null;
+  // Key of a ProjectProgram (Collocation, Legacy, … or one an admin added).
+  // null on sites created before programs existed.
+  @Prop({ type: String, default: null, trim: true, uppercase: true })
+  projectProgram?: string | null;
 
   @Prop({ required: true, enum: RmsScope })
   rmsScope: RmsScope;

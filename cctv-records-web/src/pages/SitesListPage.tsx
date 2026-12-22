@@ -14,14 +14,14 @@ import {
   RfpReportDialog,
   type RfpNarrative,
 } from "@/components/RfpReportDialog";
-import { ProjectProgram, Role, RmsScope, SiteStatusFilter } from "@/types";
+import { Role, RmsScope, SiteStatusFilter } from "@/types";
+import { useProjectPrograms } from "@/hooks/useProjectPrograms";
 import {
   STATUS_STEPS,
   apiErrorMessage,
   formatDate,
   rmsScopeLabel,
   projectProgramLabel,
-  PROJECT_PROGRAM_OPTIONS,
 } from "@/utils/helpers";
 import { downloadImportTemplate, downloadSitesExcel } from "@/utils/sitesExcel";
 import { downloadBulkSiteRfpReports } from "@/api/reports";
@@ -70,7 +70,8 @@ export const SitesListPage: React.FC = () => {
   const [city, setCity] = useState<string>("");
   const [simSwapSerial, setSimSwapSerial] = useState<string>("");
   const [rmsScope, setRmsScope] = useState<RmsScope | "">("");
-  const [program, setProgram] = useState<ProjectProgram | "">("");
+  const [program, setProgram] = useState<string>("");
+  const { data: programs = [] } = useProjectPrograms();
   const [status, setStatus] = useState<SiteStatusFilter | "">("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -357,10 +358,10 @@ export const SitesListPage: React.FC = () => {
             placeholder="All programs"
             value={program}
             onChange={(e) => {
-              setProgram(e.target.value as ProjectProgram | "");
+              setProgram(e.target.value);
               setPage(1);
             }}
-            options={PROJECT_PROGRAM_OPTIONS}
+            options={programs.map((p) => ({ value: p.key, label: p.label }))}
           />
           <SelectField
             label="Scope"
@@ -476,7 +477,7 @@ export const SitesListPage: React.FC = () => {
                   <span className="chip">{rmsScopeLabel(s.rmsScope)}</span>
                   {s.projectProgram && (
                     <p className="mt-1 text-xs text-slate-500">
-                      {projectProgramLabel(s.projectProgram)}
+                      {projectProgramLabel(s.projectProgram, programs)}
                     </p>
                   )}
                 </td>

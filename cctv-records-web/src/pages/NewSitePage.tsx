@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
 import { TextField } from "@/components/TextField";
 import { SelectField } from "@/components/SelectField";
+import { ProjectProgramSelect } from "@/components/ProjectProgramSelect";
 import { Button } from "@/components/Button";
 import { useCreateSiteMutation } from "@/hooks/useSites";
 import {
@@ -15,7 +16,6 @@ import {
 import { RmsScope, type SiteCreatePayload } from "@/types";
 import {
   apiErrorMessage,
-  PROJECT_PROGRAM_OPTIONS,
   rmsScopeLabel,
 } from "@/utils/helpers";
 
@@ -284,12 +284,17 @@ export const NewSitePage: React.FC = () => {
                 {...register("tcnNumber")}
                 error={formState.errors.tcnNumber?.message}
               />
-              <SelectField
-                label="Project program *"
-                placeholder="Select program"
-                {...register("projectProgram")}
-                error={formState.errors.projectProgram?.message}
-                options={PROJECT_PROGRAM_OPTIONS}
+              <Controller
+                control={control}
+                name="projectProgram"
+                render={({ field, fieldState }) => (
+                  <ProjectProgramSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={fieldState.error?.message}
+                    canManage
+                  />
+                )}
               />
               <SelectField
                 label="Project scope *"

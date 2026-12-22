@@ -20,13 +20,13 @@ import {
   SelectablePill,
 } from '../components/ui';
 import { createSite } from '../api/siteService';
+import { useProjectPrograms } from '../hooks/useProjectPrograms';
 import { SitesStackParamList } from '../navigation';
 import { ProjectProgram, RmsScope, SiteCreatePayload } from '../types';
 import {
   deriveCounts,
   formatErrorMessage,
   isNumericString,
-  projectProgramLabel,
   rmsScopeLabel,
 } from '../utils/helpers';
 import { colors, fontSize, radius, spacing } from '../theme';
@@ -118,6 +118,7 @@ const AddSiteScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const [step, setStep] = useState<1 | 2>(1);
   const [form, setForm] = useState<FormState>(emptyForm);
+  const programs = useProjectPrograms();
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
 
@@ -265,12 +266,12 @@ const AddSiteScreen: React.FC = () => {
 
             <AppText style={styles.label}>Project program *</AppText>
             <View style={styles.pillWrap}>
-              {Object.values(ProjectProgram).map((p) => (
+              {programs.map((p) => (
                 <SelectablePill
-                  key={p}
-                  label={projectProgramLabel(p)}
-                  active={form.projectProgram === p}
-                  onPress={() => setField('projectProgram', p)}
+                  key={p.key}
+                  label={p.label}
+                  active={form.projectProgram === p.key}
+                  onPress={() => setField('projectProgram', p.key)}
                 />
               ))}
             </View>

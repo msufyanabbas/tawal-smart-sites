@@ -17,11 +17,15 @@ export enum RmsScope {
   COLLOCATION_METER = "COLLOCATION_METER",
 }
 
-// Program a site belongs to; chosen before the project scope.
-export enum ProjectProgram {
-  COLLOCATION = "COLLOCATION",
-  LEGACY = "LEGACY",
-  CONSOLIDATION = "CONSOLIDATION",
+// Program a site belongs to; chosen before the project scope. Programs are
+// managed on the server (admins can add/delete), so a site stores the key.
+export type ProjectProgram = string;
+
+export interface ProjectProgramItem {
+  _id: string;
+  key: string;
+  label: string;
+  siteCount: number;
 }
 
 export enum SiteStatusFilter {

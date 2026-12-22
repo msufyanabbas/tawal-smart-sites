@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 
 import { TextField } from "@/components/TextField";
 import { SelectField } from "@/components/SelectField";
+import { ProjectProgramSelect } from "@/components/ProjectProgramSelect";
 import { Button } from "@/components/Button";
 import { FullPageSpinner } from "@/components/Spinner";
 import { useSiteQuery, useUpdateSiteMutation } from "@/hooks/useSites";
@@ -15,10 +16,9 @@ import {
   siteCreateSchema,
   type SiteCreateValues,
 } from "@/utils/siteSchema";
-import { ProjectProgram, RmsScope, type SiteUpdatePayload } from "@/types";
+import { RmsScope, type SiteUpdatePayload } from "@/types";
 import {
   apiErrorMessage,
-  PROJECT_PROGRAM_OPTIONS,
   rmsScopeLabel,
 } from "@/utils/helpers";
 
@@ -135,7 +135,7 @@ export const EditSitePage: React.FC = () => {
       siteCity: site.siteCity,
       tcnNumber: site.tcnNumber,
       // Older sites have no program; the form asks for one before saving.
-      projectProgram: site.projectProgram ?? (undefined as unknown as ProjectProgram),
+      projectProgram: site.projectProgram ?? "",
       rmsScope: site.rmsScope,
       itemCode: site.itemCode,
       numberOfRms: site.numberOfRms,
@@ -335,12 +335,17 @@ export const EditSitePage: React.FC = () => {
                 {...register("tcnNumber")}
                 error={formState.errors.tcnNumber?.message}
               />
-              <SelectField
-                label="Project program *"
-                placeholder="Select program"
-                {...register("projectProgram")}
-                error={formState.errors.projectProgram?.message}
-                options={PROJECT_PROGRAM_OPTIONS}
+              <Controller
+                control={control}
+                name="projectProgram"
+                render={({ field, fieldState }) => (
+                  <ProjectProgramSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={fieldState.error?.message}
+                    canManage
+                  />
+                )}
               />
               <SelectField
                 label="Project scope *"

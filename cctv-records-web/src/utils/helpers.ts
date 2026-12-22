@@ -1,22 +1,17 @@
 import { AxiosError } from 'axios';
-import { ProjectProgram, RmsScope, Role, type Site, type SiteStatus } from '@/types';
+import { RmsScope, Role, type ProjectProgramItem, type Site, type SiteStatus } from '@/types';
 
 export const formatEnum = (value: string): string =>
   value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-export const projectProgramLabel = (program?: ProjectProgram | null): string => {
-  switch (program) {
-    case ProjectProgram.COLLOCATION: return 'Collocation';
-    case ProjectProgram.LEGACY: return 'Legacy';
-    case ProjectProgram.CONSOLIDATION: return 'Consolidation';
-    default: return '—';
-  }
+/** Name of a program key, from the programs list when given ("NEW_BUILD" → "New Build" otherwise). */
+export const projectProgramLabel = (
+  key?: string | null,
+  programs?: ProjectProgramItem[],
+): string => {
+  if (!key) return '—';
+  return programs?.find((p) => p.key === key)?.label ?? formatEnum(key.toLowerCase());
 };
-
-export const PROJECT_PROGRAM_OPTIONS = Object.values(ProjectProgram).map((p) => ({
-  value: p,
-  label: projectProgramLabel(p),
-}));
 
 export const rmsScopeLabel = (scope: RmsScope): string => {
   switch (scope) {

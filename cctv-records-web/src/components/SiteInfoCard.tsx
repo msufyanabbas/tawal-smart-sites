@@ -4,7 +4,11 @@ import {
   projectProgramLabel,
   rmsScopeLabel,
 } from "@/utils/helpers";
-export const SiteInfoCard: React.FC<{ site: Site }> = ({ site }) => (
+import { useProjectPrograms } from "@/hooks/useProjectPrograms";
+
+export const SiteInfoCard: React.FC<{ site: Site }> = ({ site }) => {
+  const { data: programs = [] } = useProjectPrograms();
+  return (
   <div className="card">
     <div className="card-body grid gap-3 md:grid-cols-3">
       <div>
@@ -26,7 +30,7 @@ export const SiteInfoCard: React.FC<{ site: Site }> = ({ site }) => (
       <div>
         <p className="text-xs uppercase text-slate-500">Program</p>
         <p className="font-medium text-slate-800">
-          {projectProgramLabel(site.projectProgram)}
+          {projectProgramLabel(site.projectProgram, programs)}
         </p>
       </div>
       <div>
@@ -44,3 +48,4 @@ export const SiteInfoCard: React.FC<{ site: Site }> = ({ site }) => (
     </div>
   </div>
 );
+};

@@ -27,13 +27,13 @@ import {
   SelectablePill,
 } from "../components/ui";
 import { getSites } from "../api/siteService";
+import { useProjectPrograms } from "../hooks/useProjectPrograms";
 import { useAuth } from "../contexts/AuthContext";
 import { SitesStackParamList } from "../navigation";
-import { ProjectProgram, Role, RmsScope, Site } from "../types";
+import { ProjectProgram, ProjectProgramItem, Role, RmsScope, Site } from "../types";
 import {
   STATUS_STEPS,
   formatDate,
-  projectProgramLabel,
   rmsScopeLabel,
 } from "../utils/helpers";
 import {
@@ -124,6 +124,7 @@ const HomeScreen: React.FC = () => {
   const [filterRegion, setFilterRegion] = useState<string>(initialRegion);
   const [filterScope, setFilterScope] = useState<RmsScope | "">("");
   const [filterProgram, setFilterProgram] = useState<ProjectProgram | "">("");
+  const programs = useProjectPrograms();
   const [filterOpen, setFilterOpen] = useState(false);
 
   // If the user navigates here with a new region param (e.g. tapping a
@@ -275,6 +276,7 @@ const HomeScreen: React.FC = () => {
         region={filterRegion}
         scope={filterScope}
         program={filterProgram}
+        programs={programs}
         regionOptions={regionOptions}
         onChangeRegion={setFilterRegion}
         onChangeScope={setFilterScope}
@@ -295,6 +297,7 @@ const FilterModal: React.FC<{
   region: string;
   scope: RmsScope | "";
   program: ProjectProgram | "";
+  programs: ProjectProgramItem[];
   regionOptions: string[];
   onChangeRegion: (r: string) => void;
   onChangeScope: (s: RmsScope | "") => void;
@@ -306,6 +309,7 @@ const FilterModal: React.FC<{
   region,
   scope,
   program,
+  programs,
   regionOptions,
   onChangeRegion,
   onChangeScope,
@@ -347,12 +351,12 @@ const FilterModal: React.FC<{
 
         <AppText style={styles.modalSection}>Program</AppText>
         <View style={styles.pillWrap}>
-          {Object.values(ProjectProgram).map((p) => (
+          {programs.map((p) => (
             <SelectablePill
-              key={p}
-              label={projectProgramLabel(p)}
-              active={program === p}
-              onPress={() => onChangeProgram(program === p ? "" : p)}
+              key={p.key}
+              label={p.label}
+              active={program === p.key}
+              onPress={() => onChangeProgram(program === p.key ? "" : p.key)}
             />
           ))}
         </View>
