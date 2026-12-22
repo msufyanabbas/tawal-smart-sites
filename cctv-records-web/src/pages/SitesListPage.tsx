@@ -14,12 +14,14 @@ import {
   RfpReportDialog,
   type RfpNarrative,
 } from "@/components/RfpReportDialog";
-import { Role, RmsScope, SiteStatusFilter } from "@/types";
+import { ProjectProgram, Role, RmsScope, SiteStatusFilter } from "@/types";
 import {
   STATUS_STEPS,
   apiErrorMessage,
   formatDate,
   rmsScopeLabel,
+  projectProgramLabel,
+  PROJECT_PROGRAM_OPTIONS,
 } from "@/utils/helpers";
 import { downloadImportTemplate, downloadSitesExcel } from "@/utils/sitesExcel";
 import { downloadBulkSiteRfpReports } from "@/api/reports";
@@ -68,6 +70,7 @@ export const SitesListPage: React.FC = () => {
   const [city, setCity] = useState<string>("");
   const [simSwapSerial, setSimSwapSerial] = useState<string>("");
   const [rmsScope, setRmsScope] = useState<RmsScope | "">("");
+  const [program, setProgram] = useState<ProjectProgram | "">("");
   const [status, setStatus] = useState<SiteStatusFilter | "">("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -102,6 +105,7 @@ export const SitesListPage: React.FC = () => {
     () => ({
       ...(region ? { region } : {}),
       ...(city ? { siteCity: city } : {}),
+      ...(program ? { projectProgram: program } : {}),
       ...(rmsScope ? { rmsScope } : {}),
       ...(status ? { status } : {}),
       ...(debouncedSearch ? { search: debouncedSearch } : {}),
@@ -113,6 +117,7 @@ export const SitesListPage: React.FC = () => {
     [
       region,
       city,
+      program,
       rmsScope,
       status,
       debouncedSearch,
@@ -315,7 +320,7 @@ export const SitesListPage: React.FC = () => {
       </header>
 
       <div className="card">
-        <div className="card-body grid gap-3 md:grid-cols-6">
+        <div className="card-body grid gap-3 md:grid-cols-4 xl:grid-cols-7">
           <TextField
             label="Search"
             placeholder="Site name, Tawal ID, city, TCN…"
@@ -346,6 +351,16 @@ export const SitesListPage: React.FC = () => {
               setPage(1);
             }}
             options={cityOptions}
+          />
+          <SelectField
+            label="Program"
+            placeholder="All programs"
+            value={program}
+            onChange={(e) => {
+              setProgram(e.target.value as ProjectProgram | "");
+              setPage(1);
+            }}
+            options={PROJECT_PROGRAM_OPTIONS}
           />
           <SelectField
             label="Scope"
@@ -459,6 +474,11 @@ export const SitesListPage: React.FC = () => {
                 <td className="px-3 py-2 text-slate-700">{s.region}</td>
                 <td className="px-3 py-2">
                   <span className="chip">{rmsScopeLabel(s.rmsScope)}</span>
+                  {s.projectProgram && (
+                    <p className="mt-1 text-xs text-slate-500">
+                      {projectProgramLabel(s.projectProgram)}
+                    </p>
+                  )}
                 </td>
                 {STATUS_STEPS.map((step) => (
                   <td key={step.key} className="px-2 py-2 text-center">

@@ -16,6 +16,20 @@ export enum RmsScope {
   COLLOCATION_METER = 'COLLOCATION_METER',
 }
 
+// The program a site belongs to. Picked before the project scope when a site
+// is created. Older sites created before this field existed have none.
+export enum ProjectProgram {
+  COLLOCATION = 'COLLOCATION',
+  LEGACY = 'LEGACY',
+  CONSOLIDATION = 'CONSOLIDATION',
+}
+
+export const ALL_PROJECT_PROGRAMS: ProjectProgram[] = [
+  ProjectProgram.COLLOCATION,
+  ProjectProgram.LEGACY,
+  ProjectProgram.CONSOLIDATION,
+];
+
 export const ALL_RMS_SCOPES: RmsScope[] = [
   RmsScope.RMS,
   RmsScope.SMART_LOCK,
@@ -195,6 +209,9 @@ export class Site {
   @Prop({ required: true, trim: true })
   tcnNumber: string;
 
+  @Prop({ type: String, enum: [...ALL_PROJECT_PROGRAMS, null], default: null })
+  projectProgram?: ProjectProgram | null;
+
   @Prop({ required: true, enum: RmsScope })
   rmsScope: RmsScope;
 
@@ -332,6 +349,7 @@ export const SiteSchema = SchemaFactory.createForClass(Site);
 SiteSchema.index({ createdAt: -1 });
 SiteSchema.index({ 'status.assigned.assignedTo': 1, createdAt: -1 });
 SiteSchema.index({ region: 1, siteCity: 1, rmsScope: 1, createdAt: -1 });
+SiteSchema.index({ projectProgram: 1, createdAt: -1 });
 SiteSchema.index({ siteName: 1 });
 SiteSchema.index({ tcnNumber: 1 });
 SiteSchema.index({ siteCity: 1 });

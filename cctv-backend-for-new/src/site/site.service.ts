@@ -156,6 +156,11 @@ export class SiteService {
     if (actor.role !== Role.ADMIN) {
       throw new ForbiddenException('Only admins can create sites');
     }
+    if (!dto.projectProgram) {
+      throw new BadRequestException(
+        'Select a project program (Collocation, Legacy or Consolidation)',
+      );
+    }
     const exists = await this.siteModel.findOne({ tawalId: dto.tawalId });
     if (exists) throw new BadRequestException('tawalId already exists');
 
@@ -263,6 +268,7 @@ export class SiteService {
     if (query.region) filter.region = query.region;
     if (query.siteCity) filter.siteCity = query.siteCity;
     if (query.rmsScope) filter.rmsScope = query.rmsScope;
+    if (query.projectProgram) filter.projectProgram = query.projectProgram;
     if (query.simSwapSerial) {
       const needle = query.simSwapSerial.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter['simSwapPairs'] = {

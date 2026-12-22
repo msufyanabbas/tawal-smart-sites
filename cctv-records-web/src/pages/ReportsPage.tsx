@@ -9,12 +9,18 @@ import { FullPageSpinner } from "@/components/Spinner";
 import { Pagination } from "@/components/Pagination";
 import { downloadReportExcel, listReportSites } from "@/api/reports";
 import { useDashboardData } from "@/hooks/useSites";
-import { RmsScope, SiteStatusFilter, type ReportFilters } from "@/types";
+import {
+  ProjectProgram,
+  RmsScope,
+  SiteStatusFilter,
+  type ReportFilters,
+} from "@/types";
 import {
   STATUS_STEPS,
   apiErrorMessage,
   formatDate,
   rmsScopeLabel,
+  PROJECT_PROGRAM_OPTIONS,
 } from "@/utils/helpers";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 40, 50, 100, 0]; // 0 = All
@@ -44,6 +50,7 @@ export const ReportsPage: React.FC = () => {
   const cleanFilters = useMemo<ReportFilters>(() => {
     const out: ReportFilters = {};
     if (filters.region) out.region = filters.region;
+    if (filters.projectProgram) out.projectProgram = filters.projectProgram;
     if (filters.rmsScope) out.rmsScope = filters.rmsScope;
     if (filters.status) out.status = filters.status;
     if (filters.from) out.from = filters.from;
@@ -110,7 +117,7 @@ export const ReportsPage: React.FC = () => {
       </header>
 
       <div className="card">
-        <div className="card-body grid gap-3 md:grid-cols-5">
+        <div className="card-body grid gap-3 md:grid-cols-3 xl:grid-cols-6">
           <SelectField
             label="Region"
             placeholder="All regions"
@@ -123,6 +130,21 @@ export const ReportsPage: React.FC = () => {
               setPage(1);
             }}
             options={regionOptions}
+          />
+          <SelectField
+            label="Program"
+            placeholder="All programs"
+            value={filters.projectProgram ?? ""}
+            onChange={(e) => {
+              setFilters((f) => ({
+                ...f,
+                projectProgram: (e.target.value || undefined) as
+                  | ProjectProgram
+                  | undefined,
+              }));
+              setPage(1);
+            }}
+            options={PROJECT_PROGRAM_OPTIONS}
           />
           <SelectField
             label="Scope"

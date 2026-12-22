@@ -17,6 +17,13 @@ export enum RmsScope {
   COLLOCATION_METER = "COLLOCATION_METER",
 }
 
+// Program a site belongs to; chosen before the project scope.
+export enum ProjectProgram {
+  COLLOCATION = "COLLOCATION",
+  LEGACY = "LEGACY",
+  CONSOLIDATION = "CONSOLIDATION",
+}
+
 export enum SiteStatusFilter {
   CREATED = "created",
   ASSIGNED = "assigned",
@@ -109,6 +116,8 @@ export interface Site {
   region: string;
   siteCity: string;
   tcnNumber: string;
+  // null/missing on sites created before programs existed
+  projectProgram?: ProjectProgram | null;
   rmsScope: RmsScope;
   itemCode?: string;
   assignedToEmail?: string;
@@ -180,6 +189,7 @@ export interface SiteCreatePayload {
   region: string;
   siteCity: string;
   tcnNumber: string;
+  projectProgram?: ProjectProgram;
   rmsScope: RmsScope;
   itemCode?: string;
   assignedToEmail?: string;
@@ -315,6 +325,7 @@ export type UpdateUserPayload = Partial<CreateUserPayload>;
 
 export interface ReportFilters {
   region?: string;
+  projectProgram?: ProjectProgram;
   rmsScope?: RmsScope;
   status?: SiteStatusFilter;
   from?: string;

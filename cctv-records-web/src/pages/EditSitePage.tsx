@@ -15,8 +15,12 @@ import {
   siteCreateSchema,
   type SiteCreateValues,
 } from "@/utils/siteSchema";
-import { RmsScope, type SiteUpdatePayload } from "@/types";
-import { apiErrorMessage, rmsScopeLabel } from "@/utils/helpers";
+import { ProjectProgram, RmsScope, type SiteUpdatePayload } from "@/types";
+import {
+  apiErrorMessage,
+  PROJECT_PROGRAM_OPTIONS,
+  rmsScopeLabel,
+} from "@/utils/helpers";
 
 // ── Predefined item code mapping ────────────────────────────────────────────
 // Each code maps to a specific piece of equipment used in GCL generation.
@@ -130,6 +134,8 @@ export const EditSitePage: React.FC = () => {
       region: site.region,
       siteCity: site.siteCity,
       tcnNumber: site.tcnNumber,
+      // Older sites have no program; the form asks for one before saving.
+      projectProgram: site.projectProgram ?? (undefined as unknown as ProjectProgram),
       rmsScope: site.rmsScope,
       itemCode: site.itemCode,
       numberOfRms: site.numberOfRms,
@@ -150,6 +156,7 @@ export const EditSitePage: React.FC = () => {
   }, [site, reset]);
 
   const scope = useWatch({ control, name: "rmsScope" });
+  const program = useWatch({ control, name: "projectProgram" });
   const hasSmartLock = useWatch({ control, name: "hasSmartLock" });
   const hasSmartMeter = useWatch({ control, name: "hasSmartMeter" });
   const tenants = useWatch({ control, name: "numberOfTenants" });
@@ -212,6 +219,7 @@ export const EditSitePage: React.FC = () => {
       region: values.region,
       siteCity: values.siteCity,
       tcnNumber: values.tcnNumber,
+      projectProgram: values.projectProgram,
       rmsScope: values.rmsScope,
       itemCode: values.itemCode,
     };
@@ -328,8 +336,17 @@ export const EditSitePage: React.FC = () => {
                 error={formState.errors.tcnNumber?.message}
               />
               <SelectField
-                label="RMS scope *"
-                placeholder="Select scope"
+                label="Project program *"
+                placeholder="Select program"
+                {...register("projectProgram")}
+                error={formState.errors.projectProgram?.message}
+                options={PROJECT_PROGRAM_OPTIONS}
+              />
+              <SelectField
+                label="Project scope *"
+                placeholder={program ? "Select scope" : "Select a program first"}
+                disabled={!program}
+                className={!program ? "cursor-not-allowed bg-slate-100 text-slate-400" : undefined}
                 {...register("rmsScope")}
                 error={formState.errors.rmsScope?.message}
                 options={Object.values(RmsScope).map((s) => ({

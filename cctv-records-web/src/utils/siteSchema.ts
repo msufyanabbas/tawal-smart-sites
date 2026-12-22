@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RmsScope } from "@/types";
+import { ProjectProgram, RmsScope } from "@/types";
 
 const nonNegInt = z.coerce.number().int().min(0);
 
@@ -16,6 +16,9 @@ export const siteCreateSchema = z.object({
   region: z.string().trim().min(1, "Region is required"),
   siteCity: z.string().trim().min(1, "City is required"),
   tcnNumber: z.string().trim().min(1, "TCN is required"),
+  projectProgram: z.nativeEnum(ProjectProgram, {
+    errorMap: () => ({ message: "Select a project program" }),
+  }),
   rmsScope: z.nativeEnum(RmsScope, {
     errorMap: () => ({ message: "Scope is required" }),
   }),

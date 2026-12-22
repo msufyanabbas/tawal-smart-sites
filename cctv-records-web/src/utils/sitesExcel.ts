@@ -1,11 +1,12 @@
 import * as XLSX from "xlsx";
 import {
   ImagedSerialTag,
+  ProjectProgram,
   RmsScope,
   type Site,
   type SiteCreatePayload,
 } from "@/types";
-import { rmsScopeLabel } from "./helpers";
+import { projectProgramLabel, rmsScopeLabel } from "./helpers";
 
 // Single source of truth for the bulk-import column order. Mirrors the
 // SiteCreatePayload shape so each row is parseable by both the user and the
@@ -17,6 +18,7 @@ export const IMPORT_COLUMNS = [
   "region",
   "siteCity",
   "tcnNumber",
+  "projectProgram",
   "rmsScope",
   "assignedToEmail",
   // ── RMS scope fields ───────────────────────────────────────────────────
@@ -49,6 +51,7 @@ const IMPORT_DISPLAY_HEADERS: Record<(typeof IMPORT_COLUMNS)[number], string> =
     region: "Region",
     siteCity: "City",
     tcnNumber: "TCN Number",
+    projectProgram: "Project Program",
     rmsScope: "RMS Scope",
     assignedToEmail: "Assigned Email",
     numberOfRms: "# RMS Units",
@@ -116,6 +119,10 @@ export const downloadImportTemplate = () => {
       "Required. Free text — enter the city name as you want it stored.",
     ],
     ["tcnNumber", "Required. Free text."],
+    [
+      "projectProgram",
+      `Recommended. One of: ${Object.values(ProjectProgram).join(", ")}`,
+    ],
     ["rmsScope", `Required. One of: ${Object.values(RmsScope).join(", ")}`],
     [
       "assignedToEmail",
@@ -321,6 +328,18 @@ const validateRow = (
   const siteCity = required("siteCity", str("siteCity"));
   const tcnNumber = required("tcnNumber", str("tcnNumber"));
 
+  // Program is optional in imports (older sheets don't have it), but a value
+  // that is filled in must be a real program.
+  const programRaw = str("projectProgram").toLowerCase().replace(/\s+/g, "_");
+  const projectProgram = programRaw
+    ? matchEnum(programRaw, Object.values(ProjectProgram))
+    : undefined;
+  if (programRaw && !projectProgram) {
+    errors.push(
+      `projectProgram must be one of: ${Object.values(ProjectProgram).join(", ")}`,
+    );
+  }
+
   const scopeRaw = str("rmsScope");
   const rmsScope = matchEnum(scopeRaw, Object.values(RmsScope));
   if (!scopeRaw) {
@@ -372,6 +391,7 @@ const validateRow = (
     region,
     siteCity,
     tcnNumber,
+    ...(projectProgram ? { projectProgram } : {}),
     rmsScope: rmsScope as RmsScope,
     ...(assignedToEmail ? { assignedToEmail } : {}),
     numberOfRms: coerceInt(row.numberOfRms),
@@ -447,6 +467,7 @@ const siteToExportRow = (s: Site, technicianName?: string) => {
     Region: s.region,
     City: s.siteCity,
     "TCN Number": s.tcnNumber,
+    "Project Program": s.projectProgram ? projectProgramLabel(s.projectProgram) : "",
     "RMS Scope": rmsScopeLabel(s.rmsScope),
     // RMS Units
     "# RMS Units": s.numberOfRms,

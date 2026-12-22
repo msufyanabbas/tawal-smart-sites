@@ -21,11 +21,12 @@ import {
 } from '../components/ui';
 import { createSite } from '../api/siteService';
 import { SitesStackParamList } from '../navigation';
-import { RmsScope, SiteCreatePayload } from '../types';
+import { ProjectProgram, RmsScope, SiteCreatePayload } from '../types';
 import {
   deriveCounts,
   formatErrorMessage,
   isNumericString,
+  projectProgramLabel,
   rmsScopeLabel,
 } from '../utils/helpers';
 import { colors, fontSize, radius, spacing } from '../theme';
@@ -38,6 +39,7 @@ interface FormState {
   region: string;
   siteCity: string;
   tcnNumber: string;
+  projectProgram: ProjectProgram | '';
   rmsScope: RmsScope | '';
   numberOfRms: string;
   numberOfExpanders: string;
@@ -56,6 +58,7 @@ const emptyForm: FormState = {
   region: '',
   siteCity: '',
   tcnNumber: '',
+  projectProgram: '',
   rmsScope: '',
   numberOfRms: '0',
   numberOfExpanders: '0',
@@ -134,6 +137,7 @@ const AddSiteScreen: React.FC = () => {
     if (!form.region) next.region = 'Required';
     if (!form.siteCity.trim()) next.siteCity = 'Required';
     if (!form.tcnNumber.trim()) next.tcnNumber = 'Required';
+    if (!form.projectProgram) next.projectProgram = 'Required';
     if (!form.rmsScope) next.rmsScope = 'Required';
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -151,6 +155,7 @@ const AddSiteScreen: React.FC = () => {
       region: form.region.trim(),
       siteCity: form.siteCity.trim(),
       tcnNumber: form.tcnNumber.trim(),
+      projectProgram: form.projectProgram as ProjectProgram,
       rmsScope: form.rmsScope as RmsScope,
     };
 
@@ -258,7 +263,23 @@ const AddSiteScreen: React.FC = () => {
               error={errors.tcnNumber}
             />
 
-            <AppText style={styles.label}>RMS scope *</AppText>
+            <AppText style={styles.label}>Project program *</AppText>
+            <View style={styles.pillWrap}>
+              {Object.values(ProjectProgram).map((p) => (
+                <SelectablePill
+                  key={p}
+                  label={projectProgramLabel(p)}
+                  active={form.projectProgram === p}
+                  onPress={() => setField('projectProgram', p)}
+                />
+              ))}
+            </View>
+            {!!errors.projectProgram && <AppText style={styles.error}>{errors.projectProgram}</AppText>}
+
+            <AppText style={styles.label}>Project scope *</AppText>
+            {!form.projectProgram ? (
+              <AppText style={styles.hint}>Select a project program first</AppText>
+            ) : (
             <View style={styles.pillWrap}>
               {Object.values(RmsScope).map((s) => (
                 <SelectablePill
@@ -269,6 +290,7 @@ const AddSiteScreen: React.FC = () => {
                 />
               ))}
             </View>
+            )}
             {!!errors.rmsScope && <AppText style={styles.error}>{errors.rmsScope}</AppText>}
           </Card>
         ) : (
@@ -489,6 +511,7 @@ const styles = StyleSheet.create({
 
   label: { fontSize: fontSize.sm, color: colors.textMuted, marginBottom: 6, fontWeight: '600' },
   error: { color: colors.danger, fontSize: fontSize.xs, marginTop: 4 },
+  hint: { color: colors.textMuted, fontSize: fontSize.sm, marginTop: 4 },
   helper: { color: colors.textMuted, fontSize: fontSize.xs, marginTop: 8 },
 
   pillWrap: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 4 },

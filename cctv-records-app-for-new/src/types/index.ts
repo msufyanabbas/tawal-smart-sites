@@ -6,6 +6,13 @@ export enum Role {
   TECHNICIAN = "technician",
 }
 
+// Program a site belongs to; chosen before the project scope.
+export enum ProjectProgram {
+  COLLOCATION = "COLLOCATION",
+  LEGACY = "LEGACY",
+  CONSOLIDATION = "CONSOLIDATION",
+}
+
 export enum RmsScope {
   RMS = "RMS",
   SMART_LOCK = "SMART_LOCK",
@@ -109,6 +116,7 @@ export interface Site {
   region: string;
   siteCity: string;
   tcnNumber: string;
+  projectProgram?: ProjectProgram | null;
   rmsScope: RmsScope;
 
   numberOfRms: number;
@@ -178,6 +186,7 @@ export interface SiteCreatePayload {
   region: string;
   siteCity: string;
   tcnNumber: string;
+  projectProgram?: ProjectProgram | null;
   rmsScope: RmsScope;
   numberOfRms?: number;
   numberOfExpanders?: number;

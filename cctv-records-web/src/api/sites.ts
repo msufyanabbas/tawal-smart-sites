@@ -7,10 +7,12 @@ import type {
   SiteUpdatePayload,
   SiteStatusFilter,
   RmsScope,
+  ProjectProgram,
 } from "@/types";
 
 export interface ListSitesFilters {
   region?: string;
+  projectProgram?: ProjectProgram;
   rmsScope?: RmsScope;
   status?: SiteStatusFilter;
   search?: string;

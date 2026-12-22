@@ -29,8 +29,13 @@ import {
 import { getSites } from "../api/siteService";
 import { useAuth } from "../contexts/AuthContext";
 import { SitesStackParamList } from "../navigation";
-import { Role, RmsScope, Site } from "../types";
-import { STATUS_STEPS, formatDate, rmsScopeLabel } from "../utils/helpers";
+import { ProjectProgram, Role, RmsScope, Site } from "../types";
+import {
+  STATUS_STEPS,
+  formatDate,
+  projectProgramLabel,
+  rmsScopeLabel,
+} from "../utils/helpers";
 import {
   colors,
   fontSize,
@@ -118,6 +123,7 @@ const HomeScreen: React.FC = () => {
   const [search, setSearch] = useState("");
   const [filterRegion, setFilterRegion] = useState<string>(initialRegion);
   const [filterScope, setFilterScope] = useState<RmsScope | "">("");
+  const [filterProgram, setFilterProgram] = useState<ProjectProgram | "">("");
   const [filterOpen, setFilterOpen] = useState(false);
 
   // If the user navigates here with a new region param (e.g. tapping a
@@ -150,6 +156,7 @@ const HomeScreen: React.FC = () => {
     const q = search.trim().toLowerCase();
     return sites.filter((s) => {
       if (filterRegion && s.region !== filterRegion) return false;
+      if (filterProgram && s.projectProgram !== filterProgram) return false;
       if (filterScope && s.rmsScope !== filterScope) return false;
       if (q) {
         const blob =
@@ -158,9 +165,10 @@ const HomeScreen: React.FC = () => {
       }
       return true;
     });
-  }, [sites, search, filterRegion, filterScope]);
+  }, [sites, search, filterRegion, filterScope, filterProgram]);
 
-  const activeFilterCount = (filterRegion ? 1 : 0) + (filterScope ? 1 : 0);
+  const activeFilterCount =
+    (filterRegion ? 1 : 0) + (filterScope ? 1 : 0) + (filterProgram ? 1 : 0);
 
   // Region options come from whatever region strings exist in the loaded
   // sites — keep the active filter in the list even if the dataset would
@@ -266,13 +274,16 @@ const HomeScreen: React.FC = () => {
         open={filterOpen}
         region={filterRegion}
         scope={filterScope}
+        program={filterProgram}
         regionOptions={regionOptions}
         onChangeRegion={setFilterRegion}
         onChangeScope={setFilterScope}
+        onChangeProgram={setFilterProgram}
         onClose={() => setFilterOpen(false)}
         onClear={() => {
           setFilterRegion("");
           setFilterScope("");
+          setFilterProgram("");
         }}
       />
     </View>
@@ -283,18 +294,22 @@ const FilterModal: React.FC<{
   open: boolean;
   region: string;
   scope: RmsScope | "";
+  program: ProjectProgram | "";
   regionOptions: string[];
   onChangeRegion: (r: string) => void;
   onChangeScope: (s: RmsScope | "") => void;
+  onChangeProgram: (p: ProjectProgram | "") => void;
   onClose: () => void;
   onClear: () => void;
 }> = ({
   open,
   region,
   scope,
+  program,
   regionOptions,
   onChangeRegion,
   onChangeScope,
+  onChangeProgram,
   onClose,
   onClear,
 }) => (
@@ -326,6 +341,18 @@ const FilterModal: React.FC<{
               label={r}
               active={region === r}
               onPress={() => onChangeRegion(region === r ? "" : r)}
+            />
+          ))}
+        </View>
+
+        <AppText style={styles.modalSection}>Program</AppText>
+        <View style={styles.pillWrap}>
+          {Object.values(ProjectProgram).map((p) => (
+            <SelectablePill
+              key={p}
+              label={projectProgramLabel(p)}
+              active={program === p}
+              onPress={() => onChangeProgram(program === p ? "" : p)}
             />
           ))}
         </View>

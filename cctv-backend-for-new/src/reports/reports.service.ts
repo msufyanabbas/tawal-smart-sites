@@ -14,6 +14,7 @@ export class ReportsService {
     const filter: FilterQuery<SiteDocument> = {};
     if (q.region) filter.region = q.region;
     if (q.rmsScope) filter.rmsScope = q.rmsScope;
+    if (q.projectProgram) filter.projectProgram = q.projectProgram;
     if (q.status) {
       switch (q.status) {
         case SiteStatusFilter.CREATED:
@@ -242,6 +243,7 @@ export class ReportsService {
       { header: 'Region', key: 'region', width: 14 },
       { header: 'City', key: 'siteCity', width: 16 },
       { header: 'TCN', key: 'tcnNumber', width: 14 },
+      { header: 'Program', key: 'projectProgram', width: 15 },
       { header: 'Scope', key: 'rmsScope', width: 14 },
       { header: '# RMS', key: 'numberOfRms', width: 8 },
       { header: 'RMS Serials', key: 'rmsSerials', width: 30 },

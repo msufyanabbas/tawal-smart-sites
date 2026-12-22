@@ -27,11 +27,12 @@ import {
 } from "../components/ui";
 import { getSiteById, updateSite } from "../api/siteService";
 import { SitesStackParamList } from "../navigation";
-import { RmsScope, SiteUpdatePayload } from "../types";
+import { ProjectProgram, RmsScope, SiteUpdatePayload } from "../types";
 import {
   deriveCounts,
   formatErrorMessage,
   isNumericString,
+  projectProgramLabel,
   rmsScopeLabel,
 } from "../utils/helpers";
 import { colors, fontSize, radius, spacing } from "../theme";
@@ -50,6 +51,7 @@ interface FormState {
   region: string;
   siteCity: string;
   tcnNumber: string;
+  projectProgram: ProjectProgram | "";
   rmsScope: RmsScope | "";
   numberOfRms: string;
   numberOfExpanders: string;
@@ -116,6 +118,7 @@ const EditSiteScreen: React.FC = () => {
         region: s.region,
         siteCity: s.siteCity,
         tcnNumber: s.tcnNumber,
+        projectProgram: s.projectProgram ?? "",
         rmsScope: s.rmsScope,
         numberOfRms: String(s.numberOfRms ?? 0),
         numberOfExpanders: String(s.numberOfExpanders ?? 0),
@@ -163,6 +166,7 @@ const EditSiteScreen: React.FC = () => {
     if (!form.region) next.region = "Required";
     if (!form.siteCity.trim()) next.siteCity = "Required";
     if (!form.tcnNumber.trim()) next.tcnNumber = "Required";
+    if (!form.projectProgram) next.projectProgram = "Required";
     if (!form.rmsScope) next.rmsScope = "Required";
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -176,6 +180,7 @@ const EditSiteScreen: React.FC = () => {
       region: form.region.trim(),
       siteCity: form.siteCity.trim(),
       tcnNumber: form.tcnNumber.trim(),
+      projectProgram: form.projectProgram as ProjectProgram,
       rmsScope: form.rmsScope as RmsScope,
     };
     if (form.rmsScope === RmsScope.RMS) {
@@ -273,8 +278,26 @@ const EditSiteScreen: React.FC = () => {
             error={errors.tcnNumber}
           />
 
-          <AppText style={styles.label}>RMS scope *</AppText>
+          <AppText style={styles.label}>Project program *</AppText>
           <View style={styles.pillWrap}>
+            {Object.values(ProjectProgram).map((p) => (
+              <SelectablePill
+                key={p}
+                label={projectProgramLabel(p)}
+                active={form.projectProgram === p}
+                onPress={() => setField("projectProgram", p)}
+              />
+            ))}
+          </View>
+          {!!errors.projectProgram && (
+            <AppText style={styles.error}>{errors.projectProgram}</AppText>
+          )}
+
+          <AppText style={styles.label}>Project scope *</AppText>
+          <View
+            style={[styles.pillWrap, !form.projectProgram && { opacity: 0.4 }]}
+            pointerEvents={form.projectProgram ? "auto" : "none"}
+          >
             {Object.values(RmsScope).map((s) => (
               <SelectablePill
                 key={s}

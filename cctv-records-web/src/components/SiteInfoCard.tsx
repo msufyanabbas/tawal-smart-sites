@@ -1,5 +1,9 @@
 import { type Site } from "@/types";
-import { formatDateTime, rmsScopeLabel } from "@/utils/helpers";
+import {
+  formatDateTime,
+  projectProgramLabel,
+  rmsScopeLabel,
+} from "@/utils/helpers";
 export const SiteInfoCard: React.FC<{ site: Site }> = ({ site }) => (
   <div className="card">
     <div className="card-body grid gap-3 md:grid-cols-3">
@@ -18,6 +22,12 @@ export const SiteInfoCard: React.FC<{ site: Site }> = ({ site }) => (
       <div>
         <p className="text-xs uppercase text-slate-500">TCN</p>
         <p className="font-medium text-slate-800">{site.tcnNumber}</p>
+      </div>
+      <div>
+        <p className="text-xs uppercase text-slate-500">Program</p>
+        <p className="font-medium text-slate-800">
+          {projectProgramLabel(site.projectProgram)}
+        </p>
       </div>
       <div>
         <p className="text-xs uppercase text-slate-500">Scope</p>
