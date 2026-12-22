@@ -134,7 +134,9 @@ export const ProjectProgramSelect: React.FC<Props> = ({
                   aria-selected={p.key === value}
                   className={clsx(
                     "group flex items-center gap-2 px-3 py-2 text-sm",
-                    p.key === value ? "bg-brand-50 text-brand-700" : "hover:bg-slate-50",
+                    p.key === value
+                      ? "bg-sky-50 font-medium text-sky-800"
+                      : "text-slate-700 hover:bg-slate-50",
                   )}
                 >
                   <button
@@ -202,7 +204,7 @@ export const ProjectProgramSelect: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setAdding(true)}
-                  className="w-full rounded-md px-2 py-1.5 text-left text-sm font-medium text-brand-700 hover:bg-brand-50"
+                  className="w-full rounded-md px-2 py-1.5 text-left text-sm font-medium text-sky-600 hover:bg-sky-50"
                 >
                   + Add new program
                 </button>
